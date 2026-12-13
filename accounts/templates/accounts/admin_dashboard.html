@@ -1,0 +1,7 @@
+<h1>CareerBridge Placement Administration</h1>
+<p>Welcome, {{ request.user.first_name }}</p>
+
+<form method="POST" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit">Logout</button>
+</form>

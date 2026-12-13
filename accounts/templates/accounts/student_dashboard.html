@@ -1,0 +1,7 @@
+<h1>Welcome to CareerBridge, {{ request.user.first_name }}</h1>
+<p>Student Dashboard</p>
+
+<form method="POST" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit">Logout</button>
+</form>
