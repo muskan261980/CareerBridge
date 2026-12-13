@@ -14,6 +14,26 @@
 
         <form method="post">
             {% csrf_token %}
+            {% if job_form.errors or criteria_form.errors or branch_formset.errors or skill_formset.errors %}
+    <div class="alert alert-danger">
+        <h5>Please correct the following errors:</h5>
+
+        {{ job_form.errors }}
+        {{ criteria_form.errors }}
+
+        <h6>Branch errors</h6>
+        {{ branch_formset.non_form_errors }}
+        {% for form in branch_formset %}
+            {{ form.errors }}
+        {% endfor %}
+
+        <h6>Skill errors</h6>
+        {{ skill_formset.non_form_errors }}
+        {% for form in skill_formset %}
+            {{ form.errors }}
+        {% endfor %}
+    </div>
+{% endif %}
 
             <h5 class="mt-3">Job Details</h5>
             {{ job_form.as_p }}

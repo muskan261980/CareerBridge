@@ -3,6 +3,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
+from django.db.models import Q
+from django.utils import timezone
+from students.models import StudentProfile
+from jobs.services.eligibility import evaluate_eligibility
 
 from .models import Job, EligibilityCriteria
 from .forms import (
@@ -165,3 +169,86 @@ def job_delete(request, job_id):
         messages.success(request, "Job deleted successfully.")
 
     return redirect("job_list")
+
+
+
+@login_required
+@user_passes_test(lambda user: user.role == "STUDENT")
+def student_job_list(request):
+    today = timezone.localdate()
+
+    jobs = (
+        Job.objects
+        .filter(
+            status=Job.Status.OPEN,
+            company__is_active=True
+        )
+        .filter(
+            Q(application_deadline__isnull=True)
+            | Q(application_deadline__gte=today)
+        )
+        .select_related("company")
+        .prefetch_related("eligible_branches", "required_skills__skill")
+    )
+
+    search = request.GET.get("search", "").strip()
+    location = request.GET.get("location", "").strip()
+
+    if search:
+        jobs = jobs.filter(
+            Q(title__icontains=search)
+            | Q(company__name__icontains=search)
+            | Q(description__icontains=search)
+        )
+
+    if location:
+        jobs = jobs.filter(location__icontains=location)
+
+    return render(
+        request,
+        "jobs/student_job_list.html",
+        {
+            "jobs": jobs,
+            "search": search,
+            "location": location,
+        },
+    )
+
+
+@login_required
+@user_passes_test(lambda user: user.role == "STUDENT")
+def student_job_detail(request, job_id):
+    today = timezone.localdate()
+
+    job = get_object_or_404(
+        Job.objects
+        .select_related("company")
+        .prefetch_related("eligible_branches", "required_skills__skill"),
+        id=job_id,
+        status=Job.Status.OPEN,
+        company__is_active=True,
+    )
+
+    if job.application_deadline and job.application_deadline < today:
+        messages.info(request, "This job's application deadline has passed.")
+        return redirect("student_job_list")
+
+    criteria = getattr(job, "eligibility", None)
+    student_profile = get_object_or_404(
+    StudentProfile,
+    user=request.user
+)
+    eligibility_result = evaluate_eligibility(
+    student_profile,
+    job
+)
+    
+    return render(
+        request,
+        "jobs/student_job_detail.html",
+        {
+            "job": job,
+            "criteria": criteria,
+            "eligibility_result": eligibility_result,
+        },
+    )
