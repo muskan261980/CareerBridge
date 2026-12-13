@@ -4,4 +4,11 @@
 <form method="POST" action="{% url 'logout' %}">
     {% csrf_token %}
     <button type="submit">Logout</button>
+    <a href="{% url 'company_list' %}" class="btn btn-primary">
+    Manage Companies
+</a>
+
+<a href="{% url 'job_list' %}" class="btn btn-success">
+    Manage Jobs
+</a>
 </form>
