@@ -1,6 +1,6 @@
 
 from django.db import models
-
+from django.conf import settings
 from students.models import StudentProfile
 from jobs.models import Job
 
@@ -49,3 +49,47 @@ class Application(models.Model):
 
     def __str__(self):
         return f"{self.student.user.email} - {self.job.title}"
+
+
+
+
+
+class ApplicationStatusHistory(models.Model):
+
+    application = models.ForeignKey(
+        Application,
+        on_delete=models.CASCADE,
+        related_name="status_history",
+    )
+
+    previous_status = models.CharField(
+        max_length=20,
+        blank=True,
+    )
+
+    new_status = models.CharField(
+        max_length=20,
+        choices=Application.Status.choices,
+    )
+
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="application_status_changes",
+    )
+
+    remarks = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name_plural = "Application status histories"
+
+    def __str__(self):
+        return (
+            f"{self.application} : "
+            f"{self.previous_status or 'NEW'} -> {self.new_status}"
+        )

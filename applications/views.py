@@ -2,18 +2,30 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import IntegrityError, transaction
-from django.shortcuts import get_object_or_404, redirect,render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+
 from .forms import ApplicationStatusForm
+from .models import Application, ApplicationStatusHistory
+from .services import update_application_status as record_status_change
+
 from students.models import StudentProfile
 from jobs.models import Job
 from jobs.services.eligibility import evaluate_eligibility
 
-from .models import Application
-
 
 def is_student(user):
     return user.is_authenticated and user.role == "STUDENT"
+
+
+def is_placement_admin(user):
+    return (
+        user.is_authenticated
+        and (
+            user.is_superuser
+            or user.role == "ADMIN"
+        )
+    )
 
 
 @login_required
@@ -34,7 +46,10 @@ def apply_for_job(request, job_id):
         job.application_deadline
         and job.application_deadline < timezone.localdate()
     ):
-        messages.error(request, "The application deadline has passed.")
+        messages.error(
+            request,
+            "The application deadline has passed.",
+        )
         return redirect("student_job_detail", job_id=job.id)
 
     student_profile = get_object_or_404(
@@ -54,7 +69,10 @@ def apply_for_job(request, job_id):
         )
         return redirect("student_job_detail", job_id=job.id)
 
-    eligibility = evaluate_eligibility(student_profile, job)
+    eligibility = evaluate_eligibility(
+        student_profile,
+        job,
+    )
 
     if eligibility["status"] == "INCOMPLETE_PROFILE":
         messages.warning(
@@ -72,9 +90,18 @@ def apply_for_job(request, job_id):
 
     try:
         with transaction.atomic():
-            Application.objects.create(
+
+            application = Application.objects.create(
                 student=student_profile,
                 job=job,
+            )
+
+            ApplicationStatusHistory.objects.create(
+                application=application,
+                previous_status="",
+                new_status=Application.Status.APPLIED,
+                changed_by=request.user,
+                remarks="Application submitted.",
             )
 
     except IntegrityError:
@@ -95,6 +122,7 @@ def apply_for_job(request, job_id):
 @login_required
 @user_passes_test(is_student)
 def my_applications(request):
+
     student_profile = get_object_or_404(
         StudentProfile,
         user=request.user,
@@ -104,6 +132,7 @@ def my_applications(request):
         Application.objects
         .filter(student=student_profile)
         .select_related("job", "job__company")
+        .prefetch_related("status_history__changed_by")
         .order_by("-applied_at")
     )
 
@@ -113,15 +142,6 @@ def my_applications(request):
         {
             "applications": applications,
         },
-    )
-
-def is_placement_admin(user):
-    return (
-        user.is_authenticated
-        and (
-            user.is_superuser
-            or user.role == "ADMIN"
-        )
     )
 
 
@@ -155,13 +175,20 @@ def update_application_status(request, application_id):
     )
 
     if request.method == "POST":
+
         form = ApplicationStatusForm(
             request.POST,
             instance=application,
         )
 
         if form.is_valid():
-            form.save()
+
+            record_status_change(
+                application=application,
+                new_status=form.cleaned_data["status"],
+                changed_by=request.user,
+                remarks=form.cleaned_data["remarks"],
+            )
 
             messages.success(
                 request,
@@ -171,7 +198,9 @@ def update_application_status(request, application_id):
             return redirect("admin_application_list")
 
     else:
-        form = ApplicationStatusForm(instance=application)
+        form = ApplicationStatusForm(
+            instance=application,
+        )
 
     return render(
         request,
@@ -181,4 +210,3 @@ def update_application_status(request, application_id):
             "application": application,
         },
     )
-
