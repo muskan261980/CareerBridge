@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 
 User = get_user_model()
 
@@ -27,6 +28,13 @@ class StudentRegistrationForm(forms.ModelForm):
             raise forms.ValidationError("Email already registered.")
 
         return email
+    def clean_password1(self):
+        password = self.cleaned_data.get("password1")
+
+        if password:
+            validate_password(password)
+
+        return password
 
     def clean(self):
         cleaned_data = super().clean()

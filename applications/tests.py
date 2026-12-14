@@ -7,7 +7,7 @@ from companies.models import Company
 from students.models import StudentProfile, Skill, StudentSkill
 from jobs.models import Job, EligibilityCriteria, JobEligibleBranch, JobRequiredSkill
 from applications.models import Application
-
+from applications.models import Notification
 
 User = get_user_model()
 
@@ -132,7 +132,7 @@ class ApplicationTests(TestCase):
     def test_get_request_cannot_submit_application(self):
         response = self.client.get(self.apply_url)
 
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 405)
 
         self.assertFalse(
             Application.objects.filter(
@@ -140,3 +140,116 @@ class ApplicationTests(TestCase):
                 job=self.job,
             ).exists()
         )
+
+class ApplicationSecurityTests(TestCase):
+
+    def setUp(self):
+        self.student = User.objects.create_user(
+            email="student1@example.com",
+            password="StrongPass!9284",
+        )
+
+        self.other_student = User.objects.create_user(
+            email="student2@example.com",
+            password="StrongPass!9284",
+        )
+
+        self.admin = User.objects.create_user(
+            email="admin@example.com",
+            password="StrongPass!9284",
+            role="ADMIN",
+        )
+
+        self.company = Company.objects.create(
+            name="Security Test Company",
+        )
+
+        self.job = Job.objects.create(
+            company=self.company,
+            title="Security Test Developer",
+            description="Testing application security",
+            status=Job.Status.OPEN,
+        )
+
+        self.profile = StudentProfile.objects.get(
+            user=self.student
+        )
+
+        self.application = Application.objects.create(
+            student=self.profile,
+            job=self.job,
+        )
+
+        self.notification = Notification.objects.create(
+            recipient=self.student,
+            application=self.application,
+            title="Application Update",
+            message="Your application status has changed.",
+        )
+
+    def test_anonymous_user_cannot_access_admin_applications(self):
+        response = self.client.get(
+            reverse("admin_application_list")
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+    def test_student_cannot_access_admin_applications(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse("admin_application_list")
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_can_access_admin_applications(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.get(
+            reverse("admin_application_list")
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_student_cannot_access_another_students_notification(self):
+        self.client.force_login(self.other_student)
+
+        response = self.client.post(
+            reverse(
+                "mark_notification_read",
+                args=[self.notification.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        self.notification.refresh_from_db()
+        self.assertFalse(self.notification.is_read)
+
+    def test_notification_read_rejects_get_request(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse(
+                "mark_notification_read",
+                args=[self.notification.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_student_can_mark_own_notification_as_read(self):
+        self.client.force_login(self.student)
+
+        response = self.client.post(
+            reverse(
+                "mark_notification_read",
+                args=[self.notification.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.notification.refresh_from_db()
+        self.assertTrue(self.notification.is_read)

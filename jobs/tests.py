@@ -13,7 +13,7 @@ from jobs.models import (
     JobRequiredSkill,
 )
 from jobs.services.eligibility import evaluate_eligibility
-
+from django.urls import reverse
 
 User = get_user_model()
 
@@ -137,4 +137,99 @@ class EligibilityEngineTests(TestCase):
         self.assertIn(
             "Python",
             result["missing_mandatory_skills"],
+        )
+
+class JobSecurityTests(TestCase):
+
+    def setUp(self):
+        self.student = User.objects.create_user(
+            email="jobstudent@example.com",
+            password="StrongPass!9284",
+        )
+
+        self.admin = User.objects.create_user(
+            email="jobadmin@example.com",
+            password="StrongPass!9284",
+            role="ADMIN",
+        )
+
+        self.company = Company.objects.create(
+            name="Job Security Company",
+        )
+
+        self.job = Job.objects.create(
+            company=self.company,
+            title="Backend Developer",
+            description="Python backend development",
+            status=Job.Status.OPEN,
+        )
+
+    def test_anonymous_user_cannot_access_admin_job_list(self):
+        response = self.client.get(
+            reverse("job_list")
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+    def test_student_cannot_access_admin_job_list(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse("job_list")
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_can_access_admin_job_list(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.get(
+            reverse("job_list")
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_student_cannot_create_job(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse("job_create")
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_cannot_access_student_job_list(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.get(
+            reverse("student_job_list")
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_student_can_access_student_job_list(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse("student_job_list")
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_job_delete_rejects_get_request(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.get(
+            reverse(
+                "job_delete",
+                args=[self.job.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+        self.assertTrue(
+            Job.objects.filter(
+                id=self.job.id
+            ).exists()
         )

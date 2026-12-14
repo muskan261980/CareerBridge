@@ -1,8 +1,10 @@
 
 import csv
+from functools import wraps
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -15,13 +17,9 @@ from companies.models import Company
 from jobs.models import Job
 from jobs.services.eligibility import evaluate_eligibility
 from students.models import StudentProfile
-
+from django.core.exceptions import PermissionDenied, ValidationError
 from .forms import ApplicationStatusForm
-from .models import (
-    Application,
-    ApplicationStatusHistory,
-    Notification,
-)
+from .models import Application, ApplicationStatusHistory, Notification
 from .services import update_application_status as record_status_change
 
 
@@ -32,24 +30,28 @@ def is_student(user):
 def is_placement_admin(user):
     return (
         user.is_authenticated
-        and (
-            user.is_superuser
-            or user.role == "ADMIN"
-        )
+        and (user.is_superuser or user.role == "ADMIN")
     )
 
 
-def get_filtered_applications(request):
+def role_required(test_func):
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            if not test_func(request.user):
+                raise PermissionDenied
+            return view_func(request, *args, **kwargs)
 
+        return wrapper
+
+    return decorator
+
+
+def get_filtered_applications(request):
     applications = (
         Application.objects
-        .select_related(
-            "student__user",
-            "job__company",
-        )
-        .prefetch_related(
-            "student__student_skills__skill",
-        )
+        .select_related("student__user", "job__company")
+        .prefetch_related("student__student_skills__skill")
         .order_by("-applied_at")
     )
 
@@ -85,7 +87,6 @@ def get_filtered_applications(request):
         applications = applications.filter(status=status)
 
     branch = request.GET.get("branch", "").strip()
-
     valid_branches = dict(StudentProfile.BRANCH_CHOICES)
 
     if branch in valid_branches:
@@ -97,7 +98,6 @@ def get_filtered_applications(request):
 
 
 def get_admin_filter_context(request):
-
     return {
         "companies": Company.objects.order_by("name"),
         "jobs": Job.objects.select_related("company").order_by("title"),
@@ -112,12 +112,9 @@ def get_admin_filter_context(request):
 
 
 @login_required
-@user_passes_test(is_student)
+@role_required(is_student)
+@require_POST
 def apply_for_job(request, job_id):
-
-    if request.method != "POST":
-        return redirect("student_job_detail", job_id=job_id)
-
     job = get_object_or_404(
         Job,
         pk=job_id,
@@ -152,10 +149,7 @@ def apply_for_job(request, job_id):
         )
         return redirect("student_job_detail", job_id=job.id)
 
-    eligibility = evaluate_eligibility(
-        student_profile,
-        job,
-    )
+    eligibility = evaluate_eligibility(student_profile, job)
 
     if eligibility["status"] == "INCOMPLETE_PROFILE":
         messages.warning(
@@ -173,7 +167,6 @@ def apply_for_job(request, job_id):
 
     try:
         with transaction.atomic():
-
             application = Application.objects.create(
                 student=student_profile,
                 job=job,
@@ -203,9 +196,8 @@ def apply_for_job(request, job_id):
 
 
 @login_required
-@user_passes_test(is_student)
+@role_required(is_student)
 def my_applications(request):
-
     student_profile = get_object_or_404(
         StudentProfile,
         user=request.user,
@@ -228,9 +220,9 @@ def my_applications(request):
     )
 
 
-@user_passes_test(is_placement_admin)
+@login_required
+@role_required(is_placement_admin)
 def admin_application_list(request):
-
     applications = get_filtered_applications(request)
 
     paginator = Paginator(applications, 25)
@@ -251,9 +243,9 @@ def admin_application_list(request):
     )
 
 
-@user_passes_test(is_placement_admin)
+@login_required
+@role_required(is_placement_admin)
 def admin_applicant_detail(request, application_id):
-
     application = get_object_or_404(
         Application.objects
         .select_related(
@@ -268,7 +260,6 @@ def admin_applicant_detail(request, application_id):
     )
 
     student = application.student
-
     student_skills = student.student_skills.all()
 
     return render(
@@ -283,18 +274,19 @@ def admin_applicant_detail(request, application_id):
 
 
 def safe_csv_value(value):
-
     value = str(value if value is not None else "")
 
-    if value.startswith(("=", "+", "-", "@", "\t", "\r")):
+    dangerous_prefix = value.lstrip(" \t\r\n\v\f\x00")
+
+    if dangerous_prefix.startswith(("=", "+", "-", "@")):
         return "'" + value
 
     return value
 
 
-@user_passes_test(is_placement_admin)
+@login_required
+@role_required(is_placement_admin)
 def export_applications_csv(request):
-
     applications = get_filtered_applications(request)
 
     response = HttpResponse(
@@ -328,7 +320,6 @@ def export_applications_csv(request):
     ])
 
     for application in applications:
-
         student = application.student
         user = student.user
 
@@ -360,37 +351,41 @@ def export_applications_csv(request):
 
     return response
 
-
-@user_passes_test(is_placement_admin)
+@login_required
+@role_required(is_placement_admin)
 def update_application_status(request, application_id):
-
     application = get_object_or_404(
         Application,
         pk=application_id,
     )
 
     if request.method == "POST":
-
         form = ApplicationStatusForm(
             request.POST,
             instance=application,
         )
 
         if form.is_valid():
+            try:
+                record_status_change(
+                    application=application,
+                    new_status=form.cleaned_data["status"],
+                    changed_by=request.user,
+                    remarks=form.cleaned_data["remarks"],
+                )
 
-            record_status_change(
-                application=application,
-                new_status=form.cleaned_data["status"],
-                changed_by=request.user,
-                remarks=form.cleaned_data["remarks"],
-            )
+                messages.success(
+                    request,
+                    "Application status updated successfully.",
+                )
 
-            messages.success(
-                request,
-                "Application status updated successfully.",
-            )
+                return redirect("admin_application_list")
 
-            return redirect("admin_application_list")
+            except ValidationError as error:
+                form.add_error(
+                    "status",
+                    "; ".join(error.messages),
+                )
 
     else:
         form = ApplicationStatusForm(
@@ -406,11 +401,9 @@ def update_application_status(request, application_id):
         },
     )
 
-
 @login_required
-@user_passes_test(is_student)
+@role_required(is_student)
 def student_notifications(request):
-
     notifications = (
         Notification.objects
         .filter(recipient=request.user)
@@ -431,10 +424,9 @@ def student_notifications(request):
 
 
 @login_required
-@user_passes_test(is_student)
+@role_required(is_student)
 @require_POST
 def mark_notification_read(request, notification_id):
-
     notification = get_object_or_404(
         Notification,
         pk=notification_id,
@@ -444,21 +436,26 @@ def mark_notification_read(request, notification_id):
     notification.is_read = True
     notification.save(update_fields=["is_read"])
 
-    messages.success(request, "Notification marked as read.")
+    messages.success(
+        request,
+        "Notification marked as read.",
+    )
 
     return redirect("student_notifications")
 
 
 @login_required
-@user_passes_test(is_student)
+@role_required(is_student)
 @require_POST
 def mark_all_notifications_read(request):
-
     Notification.objects.filter(
         recipient=request.user,
         is_read=False,
     ).update(is_read=True)
 
-    messages.success(request, "All notifications marked as read.")
+    messages.success(
+        request,
+        "All notifications marked as read.",
+    )
 
     return redirect("student_notifications")

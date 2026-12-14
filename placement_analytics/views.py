@@ -40,32 +40,50 @@ def placement_dashboard(request):
         company__is_active=True,
     ).count()
 
-    total_applications = Application.objects.count()
+    application_stats = Application.objects.aggregate(
+        total_applications=Count("id"),
 
-    selected_applications = Application.objects.filter(
-        status=Application.Status.SELECTED
+        selected_count=Count(
+            "id",
+            filter=Q(status=Application.Status.SELECTED),
+        ),
+
+        selected_students=Count(
+            "student_id",
+            filter=Q(status=Application.Status.SELECTED),
+            distinct=True,
+        ),
+
+        average_package=Avg(
+            "job__package_lpa",
+            filter=Q(
+                status=Application.Status.SELECTED,
+                job__package_lpa__isnull=False,
+            ),
+        ),
+
+        highest_package=Max(
+            "job__package_lpa",
+            filter=Q(
+                status=Application.Status.SELECTED,
+                job__package_lpa__isnull=False,
+            ),
+        ),
     )
 
-    selected_count = selected_applications.count()
-
-    selected_students = selected_applications.values(
-        "student_id"
-    ).distinct().count()
+    total_applications = application_stats["total_applications"]
+    selected_count = application_stats["selected_count"]
+    selected_students = application_stats["selected_students"]
 
     placement_rate = (
         round((selected_students / total_students) * 100, 2)
         if total_students else 0
     )
 
-    package_stats = selected_applications.filter(
-        job__package_lpa__isnull=False
-    ).aggregate(
-        average_package=Avg("job__package_lpa"),
-        highest_package=Max("job__package_lpa"),
-    )
-
     status_counts = dict(
-        Application.objects.values("status")
+        Application.objects
+        .order_by()
+        .values("status")
         .annotate(total=Count("id"))
         .values_list("status", "total")
     )
@@ -94,7 +112,10 @@ def placement_dashboard(request):
 
     branch_chart_data = [
         {
-            "label": branch_labels.get(item["branch"], item["branch"] or "Unknown"),
+            "label": branch_labels.get(
+                item["branch"],
+                item["branch"] or "Unknown",
+            ),
             "count": item["selected_students"],
         }
         for item in branch_data
@@ -104,10 +125,6 @@ def placement_dashboard(request):
         Company.objects
         .filter(is_active=True)
         .annotate(
-            total_applications=Count(
-                "jobs__applications",
-                distinct=True,
-            ),
             selected_count=Count(
                 "jobs__applications",
                 filter=Q(
@@ -135,8 +152,8 @@ def placement_dashboard(request):
         "selected_count": selected_count,
         "selected_students": selected_students,
         "placement_rate": placement_rate,
-        "average_package": package_stats["average_package"],
-        "highest_package": package_stats["highest_package"],
+        "average_package": application_stats["average_package"],
+        "highest_package": application_stats["highest_package"],
         "status_chart_data": status_chart_data,
         "branch_chart_data": branch_chart_data,
         "company_chart_data": company_chart_data,
