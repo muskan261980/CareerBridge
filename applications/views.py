@@ -6,13 +6,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from .forms import ApplicationStatusForm
-from .models import Application, ApplicationStatusHistory
+from .models import Application, ApplicationStatusHistory, Notification
 from .services import update_application_status as record_status_change
 
 from students.models import StudentProfile
 from jobs.models import Job
 from jobs.services.eligibility import evaluate_eligibility
-
+from django.views.decorators.http import require_POST
 
 def is_student(user):
     return user.is_authenticated and user.role == "STUDENT"
@@ -210,3 +210,60 @@ def update_application_status(request, application_id):
             "application": application,
         },
     )
+
+
+@login_required
+@user_passes_test(is_student)
+def student_notifications(request):
+
+    notifications = (
+        Notification.objects
+        .filter(recipient=request.user)
+        .select_related("application__job__company")
+        .order_by("-created_at")
+    )
+
+    unread_count = notifications.filter(is_read=False).count()
+
+    return render(
+        request,
+        "applications/notifications.html",
+        {
+            "notifications": notifications,
+            "unread_count": unread_count,
+        },
+    )
+
+
+@login_required
+@user_passes_test(is_student)
+@require_POST
+def mark_notification_read(request, notification_id):
+
+    notification = get_object_or_404(
+        Notification,
+        pk=notification_id,
+        recipient=request.user,
+    )
+
+    notification.is_read = True
+    notification.save(update_fields=["is_read"])
+
+    messages.success(request, "Notification marked as read.")
+
+    return redirect("student_notifications")
+
+
+@login_required
+@user_passes_test(is_student)
+@require_POST
+def mark_all_notifications_read(request):
+
+    Notification.objects.filter(
+        recipient=request.user,
+        is_read=False,
+    ).update(is_read=True)
+
+    messages.success(request, "All notifications marked as read.")
+
+    return redirect("student_notifications")

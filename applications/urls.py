@@ -25,4 +25,19 @@ urlpatterns = [
         views.update_application_status,
         name="update_application_status",
     ),
+    path(
+        "notifications/",
+        views.student_notifications,
+        name="student_notifications",
+    ),
+    path(
+        "notifications/<int:notification_id>/read/",
+        views.mark_notification_read,
+        name="mark_notification_read",
+    ),
+    path(
+        "notifications/read-all/",
+        views.mark_all_notifications_read,
+        name="mark_all_notifications_read",
+    ),
 ]
