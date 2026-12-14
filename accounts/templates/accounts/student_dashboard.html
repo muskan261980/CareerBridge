@@ -1,6 +1,12 @@
 <h1>Welcome, {{ request.user.first_name }}</h1>
 
 <a href="{% url 'student_profile' %}">My Profile</a>
+<a href="{% url 'student_job_list' %}" class="btn btn-primary">
+    Explore Placement Opportunities
+</a>
+<a href="{% url 'my_applications' %}" class="btn btn-outline-primary">
+    My Applications
+</a>
 
 <form method="POST" action="{% url 'logout' %}">
     {% csrf_token %}

@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.utils import timezone
 from students.models import StudentProfile
 from jobs.services.eligibility import evaluate_eligibility
+from applications.models import Application
 
 from .models import Job, EligibilityCriteria
 from .forms import (
@@ -237,11 +238,16 @@ def student_job_detail(request, job_id):
     student_profile = get_object_or_404(
     StudentProfile,
     user=request.user
-)
+    )
+    
     eligibility_result = evaluate_eligibility(
     student_profile,
     job
-)
+    )
+    existing_application = Application.objects.filter(
+    student=student_profile,
+    job=job,
+    ).first()
     
     return render(
         request,
@@ -250,5 +256,6 @@ def student_job_detail(request, job_id):
             "job": job,
             "criteria": criteria,
             "eligibility_result": eligibility_result,
+            "existing_application": existing_application,
         },
     )

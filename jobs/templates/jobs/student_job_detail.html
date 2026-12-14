@@ -188,6 +188,50 @@
         </div>
     </div>
 
+<hr>
+
+<h4 class="mb-3">Job Application</h4>
+
+{% if existing_application %}
+
+    <div class="alert alert-info">
+        <h5>Application Already Submitted</h5>
+        You have already applied for this job.
+
+        <p class="mb-0 mt-2">
+            <strong>Status:</strong>
+            {{ existing_application.get_status_display }}
+        </p>
+    </div>
+
+{% elif eligibility_result.status == "ELIGIBLE" %}
+
+    <form method="POST"
+          action="{% url 'apply_for_job' job.id %}">
+
+        {% csrf_token %}
+
+        <button type="submit" class="btn btn-success">
+            Apply for This Job
+        </button>
+
+    </form>
+
+{% elif eligibility_result.status == "INCOMPLETE_PROFILE" %}
+
+    <div class="alert alert-warning">
+        Complete your profile before applying.
+    </div>
+
+{% else %}
+
+    <div class="alert alert-danger">
+        You cannot apply because you do not meet the eligibility criteria.
+    </div>
+
+{% endif %}
+
+
     <a href="{% url 'student_job_list' %}" class="btn btn-outline-primary">
         Back to Opportunities
     </a>
