@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     "students",
     "companies",
     "jobs",
+    "applications",
+    "placement_analytics",
 ]
 
 MIDDLEWARE = [
