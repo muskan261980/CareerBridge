@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Applicant Profile | CareerBridge</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        body {
+            background: #f5f7fb;
+        }
+
+        .profile-card {
+            border: none;
+            border-radius: 12px;
+        }
+
+        .section-title {
+            font-weight: 600;
+            margin-bottom: 18px;
+        }
+
+        .detail-label {
+            color: #6c757d;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .detail-value {
+            font-weight: 500;
+            margin-bottom: 18px;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="{% url 'admin_dashboard' %}">
+            CareerBridge Admin
+        </a>
+
+        <a href="{% url 'admin_application_list' %}"
+           class="btn btn-light btn-sm">
+            Back to Applicants
+        </a>
+    </div>
+</nav>
+
+<div class="container py-5">
+
+    <div class="mb-4">
+        <h2>Applicant Profile</h2>
+        <p class="text-muted">
+            Academic details, technical skills and application information.
+        </p>
+    </div>
+
+    <div class="card shadow-sm profile-card mb-4">
+
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <div>
+                    <h3>
+                        {{ student.user.get_full_name|default:student.user.email }}
+                    </h3>
+
+                    <p class="text-muted mb-1">
+                        {{ student.user.email }}
+                    </p>
+
+                    <p class="text-muted mb-0">
+                        Enrollment:
+                        {{ student.enrollment_number|default:"Not provided" }}
+                    </p>
+                </div>
+
+                <div>
+                    <span class="badge bg-primary fs-6">
+                        {{ application.get_status_display }}
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-6">
+
+            <div class="card shadow-sm profile-card h-100">
+                <div class="card-body p-4">
+
+                    <h5 class="section-title">
+                        Academic Information
+                    </h5>
+
+                    <div class="detail-label">Branch</div>
+                    <div class="detail-value">
+                        {{ student.get_branch_display|default:"Not provided" }}
+                    </div>
+
+                    <div class="detail-label">Graduation Year</div>
+                    <div class="detail-value">
+                        {{ student.graduation_year|default:"Not provided" }}
+                    </div>
+
+                    <div class="detail-label">CGPA</div>
+                    <div class="detail-value">
+                        {{ student.cgpa|default:"Not provided" }}
+                    </div>
+
+                    <div class="detail-label">10th Percentage</div>
+                    <div class="detail-value">
+                        {% if student.tenth_percentage != None %}
+                            {{ student.tenth_percentage }}%
+                        {% else %}
+                            Not provided
+                        {% endif %}
+                    </div>
+
+                    <div class="detail-label">12th Percentage</div>
+                    <div class="detail-value">
+                        {% if student.twelfth_percentage != None %}
+                            {{ student.twelfth_percentage }}%
+                        {% else %}
+                            Not provided
+                        {% endif %}
+                    </div>
+
+                    <div class="detail-label">Phone</div>
+                    <div class="detail-value mb-0">
+                        {{ student.phone|default:"Not provided" }}
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-lg-6">
+
+            <div class="card shadow-sm profile-card h-100">
+                <div class="card-body p-4">
+
+                    <h5 class="section-title">
+                        Technical Skills
+                    </h5>
+
+                    {% if student_skills %}
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle">
+
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Skill</th>
+                                        <th>Category</th>
+                                        <th>Proficiency</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    {% for student_skill in student_skills %}
+
+                                        <tr>
+                                            <td>
+                                                {{ student_skill.skill.name }}
+                                            </td>
+
+                                            <td>
+                                                {{ student_skill.skill.get_category_display }}
+                                            </td>
+
+                                            <td>
+                                                {% if student_skill.proficiency == "ADVANCED" %}
+                                                    <span class="badge bg-success">
+                                                        {{ student_skill.get_proficiency_display }}
+                                                    </span>
+                                                {% elif student_skill.proficiency == "INTERMEDIATE" %}
+                                                    <span class="badge bg-primary">
+                                                        {{ student_skill.get_proficiency_display }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">
+                                                        {{ student_skill.get_proficiency_display }}
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+
+                                    {% endfor %}
+
+                                </tbody>
+
+                            </table>
+                        </div>
+
+                    {% else %}
+
+                        <p class="text-muted">
+                            No technical skills have been added by this student.
+                        </p>
+
+                    {% endif %}
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm profile-card my-4">
+        <div class="card-body p-4">
+
+            <h5 class="section-title">
+                Application Information
+            </h5>
+
+            <div class="row">
+
+                <div class="col-md-6">
+                    <div class="detail-label">Company</div>
+                    <div class="detail-value">
+                        {{ application.job.company.name }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Job Title</div>
+                    <div class="detail-value">
+                        {{ application.job.title }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Applied On</div>
+                    <div class="detail-value">
+                        {{ application.applied_at|date:"d M Y, h:i A" }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Last Updated</div>
+                    <div class="detail-value">
+                        {{ application.updated_at|date:"d M Y, h:i A" }}
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="detail-label">Current Remarks</div>
+                    <div class="detail-value">
+                        {{ application.remarks|default:"No remarks provided." }}
+                    </div>
+                </div>
+
+            </div>
+
+            <a href="{% url 'update_application_status' application.id %}"
+               class="btn btn-primary">
+                Manage Application Status
+            </a>
+
+        </div>
+    </div>
+
+    <div class="card shadow-sm profile-card mb-4">
+        <div class="card-body p-4">
+
+            <h5 class="section-title">
+                Application Status History
+            </h5>
+
+            {% for history in application.status_history.all reversed %}
+
+                <div class="border-start border-3 border-primary ps-3 mb-4">
+
+                    <strong>
+                        {{ history.get_new_status_display }}
+                    </strong>
+
+                    <p class="text-muted small mb-1">
+                        {{ history.created_at|date:"d M Y, h:i A" }}
+                    </p>
+
+                    {% if history.previous_status %}
+                        <p class="small mb-1">
+                            Previous status:
+                            {{ history.get_previous_status_display }}
+                        </p>
+                    {% endif %}
+
+                    {% if history.changed_by %}
+                        <p class="small mb-1">
+                            Changed by:
+                            {{ history.changed_by.email }}
+                        </p>
+                    {% endif %}
+
+                    {% if history.remarks %}
+                        <p class="small mb-0">
+                            Remarks: {{ history.remarks }}
+                        </p>
+                    {% endif %}
+
+                </div>
+
+            {% empty %}
+
+                <p class="text-muted mb-0">
+                    No application history available.
+                </p>
+
+            {% endfor %}
+
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

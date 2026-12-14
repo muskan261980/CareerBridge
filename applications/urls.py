@@ -26,6 +26,16 @@ urlpatterns = [
         name="update_application_status",
     ),
     path(
+        "admin/<int:application_id>/applicant/",
+        views.admin_applicant_detail,
+        name="admin_applicant_detail",
+    ),
+    path(
+        "admin/export/",
+        views.export_applications_csv,
+        name="export_applications_csv",
+    ),
+    path(
         "notifications/",
         views.student_notifications,
         name="student_notifications",

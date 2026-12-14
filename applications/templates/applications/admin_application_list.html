@@ -4,9 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Manage Applications | CareerBridge</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Manage Applicants | CareerBridge</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
 </head>
+
 <body class="bg-light">
 
 <nav class="navbar navbar-dark bg-primary">
@@ -17,57 +20,321 @@
     </div>
 </nav>
 
-<div class="container py-5">
+<div class="container-fluid px-lg-5 py-5">
 
-    <h2 class="mb-4">Student Applications</h2>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h2>Student Applications</h2>
+            <p class="text-muted mb-0">
+                Search, filter and manage placement applicants.
+            </p>
+        </div>
+
+        <span class="badge bg-primary fs-6">
+            {{ total_applications }} Applications
+        </span>
+
+    </div>
 
     {% if messages %}
         {% for message in messages %}
-            <div class="alert alert-success">{{ message }}</div>
+            <div class="alert alert-info alert-dismissible fade show">
+                {{ message }}
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert">
+                </button>
+            </div>
         {% endfor %}
     {% endif %}
 
-    <div class="card shadow-sm">
+    <div class="card shadow-sm border-0 mb-4">
+
+        <div class="card-body">
+
+            <h5 class="mb-3">Search and Filters</h5>
+
+            <form method="GET"
+                  action="{% url 'admin_application_list' %}">
+
+                <div class="row g-3">
+
+                    <div class="col-lg-4 col-md-6">
+                        <label class="form-label">Search Applicants</label>
+                        <input type="text"
+                               name="q"
+                               class="form-control"
+                               value="{{ selected_search }}"
+                               placeholder="Name, email, enrollment, company or job">
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
+                        <label class="form-label">Company</label>
+                        <select name="company" class="form-select">
+                            <option value="">All Companies</option>
+
+                            {% for company in companies %}
+                                <option value="{{ company.id }}"
+                                    {% if selected_company == company.id|stringformat:"s" %}
+                                        selected
+                                    {% endif %}>
+                                    {{ company.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
+                        <label class="form-label">Job</label>
+                        <select name="job" class="form-select">
+                            <option value="">All Jobs</option>
+
+                            {% for job in jobs %}
+                                <option value="{{ job.id }}"
+                                    {% if selected_job == job.id|stringformat:"s" %}
+                                        selected
+                                    {% endif %}>
+                                    {{ job.title }} - {{ job.company.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-select">
+                            <option value="">All Statuses</option>
+
+                            {% for value, label in status_choices %}
+                                <option value="{{ value }}"
+                                    {% if selected_status == value %}
+                                        selected
+                                    {% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
+                        <label class="form-label">Branch</label>
+                        <select name="branch" class="form-select">
+                            <option value="">All Branches</option>
+
+                            {% for value, label in branch_choices %}
+                                <option value="{{ value }}"
+                                    {% if selected_branch == value %}
+                                        selected
+                                    {% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="d-flex gap-2 mt-3">
+
+                    <button type="submit" class="btn btn-primary">
+                        Apply Filters
+                    </button>
+
+                    <a href="{% url 'admin_application_list' %}"
+                       class="btn btn-outline-secondary">
+                        Clear Filters
+                    </a>
+
+                </div>
+
+            </form>
+
+            <hr>
+
+            <form method="GET"
+                  action="{% url 'export_applications_csv' %}">
+
+                <input type="hidden" name="q" value="{{ selected_search }}">
+                <input type="hidden" name="company" value="{{ selected_company }}">
+                <input type="hidden" name="job" value="{{ selected_job }}">
+                <input type="hidden" name="status" value="{{ selected_status }}">
+                <input type="hidden" name="branch" value="{{ selected_branch }}">
+
+                <button type="submit" class="btn btn-success">
+                    Export Filtered Applicants CSV
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+            <strong>Applicant Records</strong>
+        </div>
+
         <div class="table-responsive">
+
             <table class="table table-hover align-middle mb-0">
+
                 <thead class="table-primary">
                     <tr>
                         <th>Student</th>
+                        <th>Enrollment</th>
+                        <th>Branch</th>
                         <th>Company</th>
                         <th>Job</th>
                         <th>Applied On</th>
                         <th>Status</th>
-                        <th>Action</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
                 <tbody>
+
                     {% for application in applications %}
+
                         <tr>
-                            <td>{{ application.student.user.email }}</td>
-                            <td>{{ application.job.company.name }}</td>
-                            <td>{{ application.job.title }}</td>
-                            <td>{{ application.applied_at|date:"d M Y" }}</td>
-                            <td>{{ application.get_status_display }}</td>
+
                             <td>
-                                <a href="{% url 'update_application_status' application.id %}"
-                                   class="btn btn-sm btn-primary">
-                                    Manage
-                                </a>
+                                <strong>
+                                    {{ application.student.user.get_full_name|default:application.student.user.email }}
+                                </strong>
+                                <br>
+                                <small class="text-muted">
+                                    {{ application.student.user.email }}
+                                </small>
                             </td>
+
+                            <td>
+                                {{ application.student.enrollment_number|default:"-" }}
+                            </td>
+
+                            <td>
+                                {{ application.student.get_branch_display|default:"-" }}
+                            </td>
+
+                            <td>
+                                {{ application.job.company.name }}
+                            </td>
+
+                            <td>
+                                {{ application.job.title }}
+                            </td>
+
+                            <td>
+                                {{ application.applied_at|date:"d M Y" }}
+                            </td>
+
+                            <td>
+                                {% if application.status == "SELECTED" %}
+                                    <span class="badge bg-success">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                {% elif application.status == "REJECTED" %}
+                                    <span class="badge bg-danger">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                {% elif application.status == "SHORTLISTED" %}
+                                    <span class="badge bg-primary">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                {% elif application.status == "UNDER_REVIEW" %}
+                                    <span class="badge bg-warning text-dark">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <div class="d-flex gap-2 flex-wrap">
+
+                                    <a href="{% url 'admin_applicant_detail' application.id %}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Profile
+                                    </a>
+
+                                    <a href="{% url 'update_application_status' application.id %}"
+                                       class="btn btn-sm btn-primary">
+                                        Manage
+                                    </a>
+
+                                </div>
+                            </td>
+
                         </tr>
+
                     {% empty %}
+
                         <tr>
-                            <td colspan="6" class="text-center py-4">
-                                No student applications received yet.
+                            <td colspan="8" class="text-center py-5">
+                                <h5>No Applications Found</h5>
+                                <p class="text-muted mb-0">
+                                    Try changing your search or filters.
+                                </p>
                             </td>
                         </tr>
+
                     {% endfor %}
+
                 </tbody>
+
             </table>
+
         </div>
+
+        {% if page_obj.has_other_pages %}
+
+            <div class="card-footer bg-white">
+
+                <nav aria-label="Application pagination">
+
+                    <ul class="pagination justify-content-center mb-0">
+
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?q={{ selected_search|urlencode }}&company={{ selected_company }}&job={{ selected_job }}&status={{ selected_status }}&branch={{ selected_branch }}&page={{ page_obj.previous_page_number }}">
+                                    Previous
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item disabled">
+                            <span class="page-link">
+                                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                            </span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?q={{ selected_search|urlencode }}&company={{ selected_company }}&job={{ selected_job }}&status={{ selected_status }}&branch={{ selected_branch }}&page={{ page_obj.next_page_number }}">
+                                    Next
+                                </a>
+                            </li>
+                        {% endif %}
+
+                    </ul>
+
+                </nav>
+
+            </div>
+
+        {% endif %}
+
     </div>
 
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
 </body>
 </html>

@@ -1,18 +1,29 @@
 
+import csv
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
-from .forms import ApplicationStatusForm
-from .models import Application, ApplicationStatusHistory, Notification
-from .services import update_application_status as record_status_change
-
-from students.models import StudentProfile
+from companies.models import Company
 from jobs.models import Job
 from jobs.services.eligibility import evaluate_eligibility
-from django.views.decorators.http import require_POST
+from students.models import StudentProfile
+
+from .forms import ApplicationStatusForm
+from .models import (
+    Application,
+    ApplicationStatusHistory,
+    Notification,
+)
+from .services import update_application_status as record_status_change
+
 
 def is_student(user):
     return user.is_authenticated and user.role == "STUDENT"
@@ -26,6 +37,78 @@ def is_placement_admin(user):
             or user.role == "ADMIN"
         )
     )
+
+
+def get_filtered_applications(request):
+
+    applications = (
+        Application.objects
+        .select_related(
+            "student__user",
+            "job__company",
+        )
+        .prefetch_related(
+            "student__student_skills__skill",
+        )
+        .order_by("-applied_at")
+    )
+
+    search = request.GET.get("q", "").strip()
+
+    if search:
+        applications = applications.filter(
+            Q(student__user__first_name__icontains=search)
+            | Q(student__user__last_name__icontains=search)
+            | Q(student__user__email__icontains=search)
+            | Q(student__enrollment_number__icontains=search)
+            | Q(job__title__icontains=search)
+            | Q(job__company__name__icontains=search)
+        )
+
+    company_id = request.GET.get("company", "").strip()
+
+    if company_id.isdecimal() and int(company_id) > 0:
+        applications = applications.filter(
+            job__company_id=int(company_id)
+        )
+
+    job_id = request.GET.get("job", "").strip()
+
+    if job_id.isdecimal() and int(job_id) > 0:
+        applications = applications.filter(
+            job_id=int(job_id)
+        )
+
+    status = request.GET.get("status", "").strip()
+
+    if status in Application.Status.values:
+        applications = applications.filter(status=status)
+
+    branch = request.GET.get("branch", "").strip()
+
+    valid_branches = dict(StudentProfile.BRANCH_CHOICES)
+
+    if branch in valid_branches:
+        applications = applications.filter(
+            student__branch=branch
+        )
+
+    return applications
+
+
+def get_admin_filter_context(request):
+
+    return {
+        "companies": Company.objects.order_by("name"),
+        "jobs": Job.objects.select_related("company").order_by("title"),
+        "status_choices": Application.Status.choices,
+        "branch_choices": StudentProfile.BRANCH_CHOICES,
+        "selected_search": request.GET.get("q", ""),
+        "selected_company": request.GET.get("company", ""),
+        "selected_job": request.GET.get("job", ""),
+        "selected_status": request.GET.get("status", ""),
+        "selected_branch": request.GET.get("branch", ""),
+    }
 
 
 @login_required
@@ -148,22 +231,134 @@ def my_applications(request):
 @user_passes_test(is_placement_admin)
 def admin_application_list(request):
 
-    applications = (
+    applications = get_filtered_applications(request)
+
+    paginator = Paginator(applications, 25)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    context = {
+        "applications": page_obj.object_list,
+        "page_obj": page_obj,
+        "total_applications": paginator.count,
+    }
+
+    context.update(get_admin_filter_context(request))
+
+    return render(
+        request,
+        "applications/admin_application_list.html",
+        context,
+    )
+
+
+@user_passes_test(is_placement_admin)
+def admin_applicant_detail(request, application_id):
+
+    application = get_object_or_404(
         Application.objects
         .select_related(
             "student__user",
             "job__company",
         )
-        .order_by("-applied_at")
+        .prefetch_related(
+            "student__student_skills__skill",
+            "status_history__changed_by",
+        ),
+        pk=application_id,
     )
+
+    student = application.student
+
+    student_skills = student.student_skills.all()
 
     return render(
         request,
-        "applications/admin_application_list.html",
+        "applications/applicant_detail.html",
         {
-            "applications": applications,
+            "application": application,
+            "student": student,
+            "student_skills": student_skills,
         },
     )
+
+
+def safe_csv_value(value):
+
+    value = str(value if value is not None else "")
+
+    if value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+
+    return value
+
+
+@user_passes_test(is_placement_admin)
+def export_applications_csv(request):
+
+    applications = get_filtered_applications(request)
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8"
+    )
+
+    response["Content-Disposition"] = (
+        f'attachment; filename="careerbridge_applicants_'
+        f'{timezone.localdate()}.csv"'
+    )
+
+    response.write("\ufeff")
+
+    writer = csv.writer(response)
+
+    writer.writerow([
+        "Student Name",
+        "Email",
+        "Enrollment Number",
+        "Branch",
+        "Graduation Year",
+        "CGPA",
+        "10th Percentage",
+        "12th Percentage",
+        "Phone",
+        "Company",
+        "Job Title",
+        "Application Status",
+        "Applied At",
+        "Skills",
+    ])
+
+    for application in applications:
+
+        student = application.student
+        user = student.user
+
+        skills = ", ".join(
+            student_skill.skill.name
+            for student_skill in student.student_skills.all()
+        )
+
+        applied_at = timezone.localtime(
+            application.applied_at
+        ).strftime("%d-%m-%Y %H:%M")
+
+        writer.writerow([
+            safe_csv_value(user.get_full_name()),
+            safe_csv_value(user.email),
+            safe_csv_value(student.enrollment_number),
+            safe_csv_value(student.get_branch_display()),
+            safe_csv_value(student.graduation_year),
+            safe_csv_value(student.cgpa),
+            safe_csv_value(student.tenth_percentage),
+            safe_csv_value(student.twelfth_percentage),
+            safe_csv_value(student.phone),
+            safe_csv_value(application.job.company.name),
+            safe_csv_value(application.job.title),
+            safe_csv_value(application.get_status_display()),
+            safe_csv_value(applied_at),
+            safe_csv_value(skills),
+        ])
+
+    return response
 
 
 @user_passes_test(is_placement_admin)
