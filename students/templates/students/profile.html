@@ -1,65 +1,176 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My Profile | CareerBridge</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
+{% extends "accounts/base.html" %}
 
-<div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>My Student Profile</h2>
-        <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary">Dashboard</a>
-    </div>
+{% block title %}My Profile | CareerBridge{% endblock %}
 
-    {% for message in messages %}
-        <div class="alert alert-success">{{ message }}</div>
-    {% endfor %}
+{% block content %}
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <h4>{{ request.user.get_full_name }}</h4>
-            <p>{{ request.user.email }}</p>
+<section class="mb-4">
+    <p class="text-primary fw-semibold mb-2">STUDENT PORTAL</p>
+    <h2 class="fw-bold mb-2" style="color: #14213d;">My Profile</h2>
+    <p class="text-secondary mb-0">
+        Manage your personal information, academic details, and technical skills.
+    </p>
+</section>
 
-            <hr>
+<div class="row g-4">
 
-            <p><strong>Enrollment:</strong> {{ student.enrollment_number|default:"Not provided" }}</p>
-            <p><strong>Branch:</strong> {{ student.get_branch_display|default:"Not provided" }}</p>
-            <p><strong>Graduation Year:</strong> {{ student.graduation_year|default:"Not provided" }}</p>
-            <p><strong>CGPA:</strong> {{ student.cgpa|default:"Not provided" }}</p>
-            <p><strong>10th:</strong> {{ student.tenth_percentage|default:"Not provided" }}</p>
-            <p><strong>12th:</strong> {{ student.twelfth_percentage|default:"Not provided" }}</p>
-            <p><strong>Phone:</strong> {{ student.phone|default:"Not provided" }}</p>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body p-4 text-center">
 
-            <a href="{% url 'edit_profile' %}" class="btn btn-primary">Edit Profile</a>
-        </div>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <div class="d-flex justify-content-between">
-                <h4>Technical Skills</h4>
-                <a href="{% url 'add_skill' %}" class="btn btn-success">Add Skill</a>
-            </div>
-
-            {% for item in skills %}
-                <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-                    <span>{{ item.skill.name }} — {{ item.get_proficiency_display }}</span>
-
-                    <form method="POST" action="{% url 'remove_skill' item.id %}">
-                        {% csrf_token %}
-                        <button class="btn btn-sm btn-danger">Remove</button>
-                    </form>
+                <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width: 82px; height: 82px; background: #eaf1ff; color: #2563eb;">
+                    <i class="bi bi-person-fill fs-1"></i>
                 </div>
-            {% empty %}
-                <p class="text-muted mt-3">No skills added yet.</p>
-            {% endfor %}
+
+                <h4 class="fw-bold mb-1" style="color: #14213d;">
+                    {{ request.user.get_full_name|default:request.user.email }}
+                </h4>
+
+                <p class="text-secondary mb-3">
+                    {{ request.user.email }}
+                </p>
+
+                <span class="badge rounded-pill text-bg-primary px-3 py-2">
+                    Student Account
+                </span>
+
+                <hr class="my-4">
+
+                <a href="{% url 'edit_profile' %}" class="btn btn-primary w-100">
+                    <i class="bi bi-pencil-square me-2"></i>
+                    Edit Profile
+                </a>
+
+                <a href="{% url 'student_dashboard' %}"
+                   class="btn btn-outline-secondary w-100 mt-2">
+                    <i class="bi bi-grid me-2"></i>
+                    Back to Dashboard
+                </a>
+
+            </div>
         </div>
     </div>
+
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-body p-4">
+
+                <div class="d-flex align-items-center gap-2 mb-4">
+                    <i class="bi bi-mortarboard-fill fs-4 text-primary"></i>
+                    <h5 class="fw-bold mb-0" style="color: #14213d;">
+                        Academic & Personal Information
+                    </h5>
+                </div>
+
+                <div class="row g-4">
+
+                    <div class="col-md-6">
+                        <small class="text-secondary d-block mb-1">Enrollment Number</small>
+                        <strong>{{ student.enrollment_number|default:"Not provided" }}</strong>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-secondary d-block mb-1">Branch</small>
+                        <strong>{{ student.get_branch_display|default:"Not provided" }}</strong>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-secondary d-block mb-1">Graduation Year</small>
+                        <strong>{{ student.graduation_year|default:"Not provided" }}</strong>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-secondary d-block mb-1">CGPA</small>
+                        <strong>{{ student.cgpa|default:"Not provided" }}</strong>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-secondary d-block mb-1">10th Percentage</small>
+                        <strong>{{ student.tenth_percentage|default:"Not provided" }}</strong>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-secondary d-block mb-1">12th Percentage</small>
+                        <strong>{{ student.twelfth_percentage|default:"Not provided" }}</strong>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-secondary d-block mb-1">Phone Number</small>
+                        <strong>{{ student.phone|default:"Not provided" }}</strong>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body p-4">
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-code-slash fs-4 text-primary"></i>
+                            <h5 class="fw-bold mb-0" style="color: #14213d;">
+                                Technical Skills
+                            </h5>
+                        </div>
+                        <p class="text-secondary mb-0">
+                            Your technical skills and proficiency levels.
+                        </p>
+                    </div>
+
+                    <a href="{% url 'add_skill' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Add Skill
+                    </a>
+                </div>
+
+                {% for item in skills %}
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 border rounded-3 p-3 mb-2">
+
+                        <div>
+                            <div class="fw-semibold" style="color: #14213d;">
+                                <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                {{ item.skill.name }}
+                            </div>
+
+                            <small class="text-secondary ms-4">
+                                {{ item.get_proficiency_display }}
+                            </small>
+                        </div>
+
+                        <form method="POST" action="{% url 'remove_skill' item.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash me-1"></i>
+                                Remove
+                            </button>
+                        </form>
+
+                    </div>
+
+                {% empty %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-code-square fs-1 text-secondary"></i>
+                        <h6 class="fw-bold mt-3">No skills added yet</h6>
+                        <p class="text-secondary">
+                            Add your technical skills to improve your placement profile.
+                        </p>
+                        <a href="{% url 'add_skill' %}" class="btn btn-primary">
+                            Add Your First Skill
+                        </a>
+                    </div>
+                {% endfor %}
+
+            </div>
+        </div>
+    </div>
+
 </div>
 
-</body>
-</html>
+{% endblock %}

@@ -1,242 +1,350 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ job.title }} | CareerBridge</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
+{% extends "accounts/base.html" %}
 
-<body class="bg-light">
+{% block title %}{{ job.title }} | CareerBridge{% endblock %}
 
-<nav class="navbar navbar-dark bg-primary">
-    <div class="container">
-        <a class="navbar-brand" href="{% url 'student_dashboard' %}">
-            CareerBridge
-        </a>
-        <a href="{% url 'student_job_list' %}" class="btn btn-light btn-sm">
+{% block content %}
+
+<section class="mb-4">
+    <p class="text-primary fw-semibold mb-2">CAREER OPPORTUNITY</p>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <h2 class="fw-bold mb-2" style="color: #14213d;">
+                {{ job.title }}
+            </h2>
+            <h5 class="text-primary mb-2">{{ job.company.name }}</h5>
+            <p class="text-secondary mb-0">
+                <i class="bi bi-geo-alt me-1"></i>
+                {{ job.location|default:"Location not specified" }}
+            </p>
+        </div>
+
+        <a href="{% url 'student_job_list' %}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>
             Browse Jobs
         </a>
     </div>
-</nav>
+</section>
 
-<div class="container py-5">
+<div class="row g-4">
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-body p-4">
+    <div class="col-lg-8">
 
-            <h2>{{ job.title }}</h2>
-            <h5 class="text-primary">{{ job.company.name }}</h5>
+        <!-- Job Information -->
+        <div class="card mb-4">
+            <div class="card-body p-4">
 
-            <hr>
+                <h5 class="fw-bold mb-4" style="color: #14213d;">
+                    <i class="bi bi-briefcase text-primary me-2"></i>
+                    Job Information
+                </h5>
 
-            <h5>Job Information</h5>
+                <div class="row g-4">
 
-            <p><strong>Location:</strong> {{ job.location|default:"Not specified" }}</p>
-            <p><strong>Employment:</strong> {{ job.get_employment_type_display }}</p>
-
-            <p>
-                <strong>Package:</strong>
-                {% if job.package_lpa %}
-                    {{ job.package_lpa }} LPA
-                {% else %}
-                    Not disclosed
-                {% endif %}
-            </p>
-
-            <p>
-                <strong>Application Deadline:</strong>
-                {{ job.application_deadline|default:"Not specified" }}
-            </p>
-
-            <hr>
-
-            <h5>Job Description</h5>
-            <p>{{ job.description|linebreaks }}</p>
-
-        </div>
-    </div>
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-body p-4">
-
-            <h4 class="mb-3">Your Eligibility Report</h4>
-
-            {% if eligibility_result.status == "ELIGIBLE" %}
-
-                <div class="alert alert-success">
-                    <h5>You are eligible!</h5>
-                    You meet all mandatory eligibility requirements.
-                </div>
-
-            {% elif eligibility_result.status == "NOT_ELIGIBLE" %}
-
-                <div class="alert alert-danger">
-                    <h5>You are not eligible for this job.</h5>
-                    Some mandatory requirements are not satisfied.
-                </div>
-
-            {% elif eligibility_result.status == "INCOMPLETE_PROFILE" %}
-
-                <div class="alert alert-warning">
-                    <h5>Complete your profile.</h5>
-                    Some information is missing. Update your profile to check eligibility.
-
-                    <div class="mt-3">
-                        <a href="{% url 'edit_profile' %}" class="btn btn-warning btn-sm">
-                            Update My Profile
-                        </a>
+                    <div class="col-sm-6">
+                        <small class="text-secondary d-block mb-1">Employment Type</small>
+                        <strong>{{ job.get_employment_type_display }}</strong>
                     </div>
+
+                    <div class="col-sm-6">
+                        <small class="text-secondary d-block mb-1">Package</small>
+                        <strong>
+                            {% if job.package_lpa %}
+                                {{ job.package_lpa }} LPA
+                            {% else %}
+                                Not disclosed
+                            {% endif %}
+                        </strong>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <small class="text-secondary d-block mb-1">Application Deadline</small>
+                        <strong>
+                            {{ job.application_deadline|default:"Not specified" }}
+                        </strong>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <small class="text-secondary d-block mb-1">Company</small>
+                        <strong>{{ job.company.name }}</strong>
+                    </div>
+
                 </div>
 
-            {% endif %}
+                <hr class="my-4">
 
-            {% if eligibility_result.failures %}
-                <h6 class="mt-3">Failed Requirements</h6>
-                <ul>
-                    {% for failure in eligibility_result.failures %}
-                        <li>{{ failure }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
+                <h5 class="fw-bold mb-3" style="color: #14213d;">
+                    Job Description
+                </h5>
 
-            {% if eligibility_result.incomplete_fields %}
-                <h6 class="mt-3">Missing Profile Information</h6>
-                <ul>
-                    {% for field in eligibility_result.incomplete_fields %}
-                        <li>{{ field }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-
-            {% if eligibility_result.missing_mandatory_skills %}
-                <h6 class="mt-3">Mandatory Skills to Add</h6>
-                <ul>
-                    {% for skill in eligibility_result.missing_mandatory_skills %}
-                        <li>{{ skill }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-
-            {% if eligibility_result.missing_optional_skills %}
-                <h6 class="mt-3">Skills You Can Improve</h6>
-                <ul>
-                    {% for skill in eligibility_result.missing_optional_skills %}
-                        <li>{{ skill }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-
-        </div>
-    </div>
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-body p-4">
-
-            <h5>Academic Eligibility</h5>
-
-            {% if criteria %}
-                <p>
-                    <strong>Minimum CGPA:</strong>
-                    {{ criteria.min_cgpa|default:"No minimum specified" }}
-                </p>
-
-                <p>
-                    <strong>10th Percentage:</strong>
-                    {{ criteria.min_tenth_percentage|default:"No minimum specified" }}
-                </p>
-
-                <p>
-                    <strong>12th Percentage:</strong>
-                    {{ criteria.min_twelfth_percentage|default:"No minimum specified" }}
-                </p>
-            {% else %}
-                <p class="text-muted">No academic cutoffs specified.</p>
-            {% endif %}
-
-            <hr>
-
-            <h5>Eligible Branches</h5>
-
-            {% for item in job.eligible_branches.all %}
-                <span class="badge bg-primary me-1 mb-1">
-                    {{ item.get_branch_display }}
-                </span>
-            {% empty %}
-                <p class="text-muted">Open to all branches.</p>
-            {% endfor %}
-
-            <hr>
-
-            <h5>Required Skills</h5>
-
-            {% for item in job.required_skills.all %}
-                <div class="d-flex justify-content-between border-bottom py-2">
-                    <span>{{ item.skill.name }}</span>
-
-                    {% if item.is_mandatory %}
-                        <span class="badge bg-danger">Mandatory</span>
-                    {% else %}
-                        <span class="badge bg-secondary">Optional</span>
-                    {% endif %}
+                <div class="text-secondary">
+                    {{ job.description|linebreaks }}
                 </div>
-            {% empty %}
-                <p class="text-muted">No specific skills listed.</p>
-            {% endfor %}
 
+            </div>
         </div>
+
+        <!-- Eligibility Report -->
+        <div class="card mb-4">
+            <div class="card-body p-4">
+
+                <h5 class="fw-bold mb-4" style="color: #14213d;">
+                    <i class="bi bi-clipboard-check text-primary me-2"></i>
+                    Your Eligibility Report
+                </h5>
+
+                {% if eligibility_result.status == "ELIGIBLE" %}
+
+                    <div class="alert alert-success border-0">
+                        <h6 class="fw-bold">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            You are eligible!
+                        </h6>
+                        You meet all mandatory eligibility requirements.
+                    </div>
+
+                {% elif eligibility_result.status == "NOT_ELIGIBLE" %}
+
+                    <div class="alert alert-danger border-0">
+                        <h6 class="fw-bold">
+                            <i class="bi bi-x-circle-fill me-2"></i>
+                            You are not eligible for this job.
+                        </h6>
+                        Some mandatory requirements are not satisfied.
+                    </div>
+
+                {% elif eligibility_result.status == "INCOMPLETE_PROFILE" %}
+
+                    <div class="alert alert-warning border-0">
+                        <h6 class="fw-bold">
+                            <i class="bi bi-exclamation-circle-fill me-2"></i>
+                            Complete your profile.
+                        </h6>
+                        Some information is missing. Update your profile to check eligibility.
+
+                        <div class="mt-3">
+                            <a href="{% url 'edit_profile' %}"
+                               class="btn btn-warning btn-sm">
+                                Update My Profile
+                            </a>
+                        </div>
+                    </div>
+
+                {% endif %}
+
+                {% if eligibility_result.failures %}
+                    <div class="mt-4">
+                        <h6 class="fw-bold">Failed Requirements</h6>
+                        <ul class="text-secondary mb-0">
+                            {% for failure in eligibility_result.failures %}
+                                <li class="mb-2">{{ failure }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                {% if eligibility_result.incomplete_fields %}
+                    <div class="mt-4">
+                        <h6 class="fw-bold">Missing Profile Information</h6>
+                        <ul class="text-secondary mb-0">
+                            {% for field in eligibility_result.incomplete_fields %}
+                                <li class="mb-2">{{ field }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                {% if eligibility_result.missing_mandatory_skills %}
+                    <div class="mt-4">
+                        <h6 class="fw-bold">Mandatory Skills to Add</h6>
+                        <ul class="text-secondary mb-0">
+                            {% for skill in eligibility_result.missing_mandatory_skills %}
+                                <li class="mb-2">{{ skill }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                {% if eligibility_result.missing_optional_skills %}
+                    <div class="mt-4">
+                        <h6 class="fw-bold">Skills You Can Improve</h6>
+                        <ul class="text-secondary mb-0">
+                            {% for skill in eligibility_result.missing_optional_skills %}
+                                <li class="mb-2">{{ skill }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- Eligibility Criteria -->
+        <div class="card mb-4">
+            <div class="card-body p-4">
+
+                <h5 class="fw-bold mb-4" style="color: #14213d;">
+                    <i class="bi bi-mortarboard text-primary me-2"></i>
+                    Eligibility Criteria
+                </h5>
+
+                <h6 class="fw-semibold mb-3">Academic Requirements</h6>
+
+                {% if criteria %}
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-4">
+                            <div class="border rounded-3 p-3 h-100">
+                                <small class="text-secondary d-block mb-2">Minimum CGPA</small>
+                                <strong>
+                                    {{ criteria.min_cgpa|default:"No minimum" }}
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="border rounded-3 p-3 h-100">
+                                <small class="text-secondary d-block mb-2">10th Percentage</small>
+                                <strong>
+                                    {{ criteria.min_tenth_percentage|default:"No minimum" }}
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="border rounded-3 p-3 h-100">
+                                <small class="text-secondary d-block mb-2">12th Percentage</small>
+                                <strong>
+                                    {{ criteria.min_twelfth_percentage|default:"No minimum" }}
+                                </strong>
+                            </div>
+                        </div>
+
+                    </div>
+
+                {% else %}
+                    <p class="text-secondary">No academic cutoffs specified.</p>
+                {% endif %}
+
+                <hr>
+
+                <h6 class="fw-semibold mb-3">Eligible Branches</h6>
+
+                {% for item in job.eligible_branches.all %}
+                    <span class="badge text-bg-primary me-1 mb-2 px-3 py-2">
+                        {{ item.get_branch_display }}
+                    </span>
+                {% empty %}
+                    <p class="text-secondary">Open to all branches.</p>
+                {% endfor %}
+
+                <hr>
+
+                <h6 class="fw-semibold mb-3">Required Technical Skills</h6>
+
+                {% for item in job.required_skills.all %}
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-3 gap-3">
+                        <span class="fw-medium">{{ item.skill.name }}</span>
+
+                        {% if item.is_mandatory %}
+                            <span class="badge text-bg-danger">Mandatory</span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">Optional</span>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="text-secondary mb-0">No specific skills listed.</p>
+                {% endfor %}
+
+            </div>
+        </div>
+
     </div>
 
-<hr>
+    <!-- Application Section -->
+    <div class="col-lg-4">
 
-<h4 class="mb-3">Job Application</h4>
+        <div class="card mb-4" style="position: sticky; top: 20px;">
+            <div class="card-body p-4">
 
-{% if existing_application %}
+                <h5 class="fw-bold mb-3" style="color: #14213d;">
+                    <i class="bi bi-send text-primary me-2"></i>
+                    Job Application
+                </h5>
 
-    <div class="alert alert-info">
-        <h5>Application Already Submitted</h5>
-        You have already applied for this job.
+                {% if existing_application %}
 
-        <p class="mb-0 mt-2">
-            <strong>Status:</strong>
-            {{ existing_application.get_status_display }}
-        </p>
+                    <div class="alert alert-info border-0">
+                        <h6 class="fw-bold">
+                            <i class="bi bi-check-circle me-2"></i>
+                            Application Already Submitted
+                        </h6>
+
+                        You have already applied for this job.
+
+                        <hr>
+
+                        <strong>Status:</strong>
+                        {{ existing_application.get_status_display }}
+                    </div>
+
+                {% elif eligibility_result.status == "ELIGIBLE" %}
+
+                    <div class="alert alert-success border-0">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        You meet the eligibility requirements.
+                    </div>
+
+                    <p class="text-secondary small">
+                        You can submit your application for this opportunity.
+                    </p>
+
+                    <form method="POST" action="{% url 'apply_for_job' job.id %}">
+                        {% csrf_token %}
+
+                        <button type="submit" class="btn btn-success w-100 py-2">
+                            <i class="bi bi-send me-2"></i>
+                            Apply for This Job
+                        </button>
+                    </form>
+
+                {% elif eligibility_result.status == "INCOMPLETE_PROFILE" %}
+
+                    <div class="alert alert-warning border-0">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Complete your profile before applying.
+                    </div>
+
+                    <a href="{% url 'edit_profile' %}"
+                       class="btn btn-warning w-100">
+                        Update Profile
+                    </a>
+
+                {% else %}
+
+                    <div class="alert alert-danger border-0">
+                        <i class="bi bi-x-circle me-2"></i>
+                        You cannot apply because you do not meet the eligibility criteria.
+                    </div>
+
+                {% endif %}
+
+                <hr class="my-4">
+
+                <a href="{% url 'student_job_list' %}"
+                   class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Back to Opportunities
+                </a>
+
+            </div>
+        </div>
+
     </div>
-
-{% elif eligibility_result.status == "ELIGIBLE" %}
-
-    <form method="POST"
-          action="{% url 'apply_for_job' job.id %}">
-
-        {% csrf_token %}
-
-        <button type="submit" class="btn btn-success">
-            Apply for This Job
-        </button>
-
-    </form>
-
-{% elif eligibility_result.status == "INCOMPLETE_PROFILE" %}
-
-    <div class="alert alert-warning">
-        Complete your profile before applying.
-    </div>
-
-{% else %}
-
-    <div class="alert alert-danger">
-        You cannot apply because you do not meet the eligibility criteria.
-    </div>
-
-{% endif %}
-
-
-    <a href="{% url 'student_job_list' %}" class="btn btn-outline-primary">
-        Back to Opportunities
-    </a>
 
 </div>
 
-</body>
-</html>
+{% endblock %}
