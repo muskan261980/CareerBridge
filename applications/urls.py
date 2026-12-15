@@ -50,4 +50,9 @@ urlpatterns = [
         views.mark_all_notifications_read,
         name="mark_all_notifications_read",
     ),
+    path(
+        "admin/<int:application_id>/resume/",
+        views.admin_download_applicant_resume,
+        name="admin_download_applicant_resume",
+    ),
 ]

@@ -36,23 +36,61 @@ def edit_profile(request):
     )
 
     if request.method == "POST":
+        old_photo_name = (
+            student.profile_photo.name
+            if student.profile_photo else None
+        )
+        old_resume_name = (
+            student.resume.name
+            if student.resume else None
+        )
+
         form = StudentProfileForm(
             request.POST,
+            request.FILES,
             instance=student
         )
 
         if form.is_valid():
-            form.save()
+            updated_student = form.save()
+
+            new_photo_name = (
+                updated_student.profile_photo.name
+                if updated_student.profile_photo else None
+            )
+            new_resume_name = (
+                updated_student.resume.name
+                if updated_student.resume else None
+            )
+
+            if (
+                old_photo_name
+                and old_photo_name != new_photo_name
+            ):
+                student.profile_photo.storage.delete(
+                    old_photo_name
+                )
+
+            if (
+                old_resume_name
+                and old_resume_name != new_resume_name
+            ):
+                student.resume.storage.delete(
+                    old_resume_name
+                )
+
             messages.success(
                 request,
                 "Profile updated successfully."
             )
             return redirect("student_profile")
+
     else:
         form = StudentProfileForm(instance=student)
 
     return render(request, "students/edit_profile.html", {
-        "form": form
+        "form": form,
+        "student": student,
     })
 
 
@@ -108,6 +146,52 @@ def remove_skill(request, skill_id):
         messages.success(
             request,
             "Skill removed successfully."
+        )
+
+    return redirect("student_profile")
+
+
+@login_required
+@user_passes_test(is_student)
+@require_POST
+def remove_profile_photo(request):
+    student, _ = StudentProfile.objects.get_or_create(
+        user=request.user
+    )
+
+    if student.profile_photo:
+        student.profile_photo.delete(save=True)
+        messages.success(
+            request,
+            "Profile photo removed successfully."
+        )
+    else:
+        messages.info(
+            request,
+            "No profile photo is currently uploaded."
+        )
+
+    return redirect("student_profile")
+
+
+@login_required
+@user_passes_test(is_student)
+@require_POST
+def remove_resume(request):
+    student, _ = StudentProfile.objects.get_or_create(
+        user=request.user
+    )
+
+    if student.resume:
+        student.resume.delete(save=True)
+        messages.success(
+            request,
+            "Resume removed successfully."
+        )
+    else:
+        messages.info(
+            request,
+            "No resume is currently uploaded."
         )
 
     return redirect("student_profile")

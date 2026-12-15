@@ -1,7 +1,22 @@
 
+import uuid
+from pathlib import Path
+from .storage import private_resume_storage
 from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
+
+from .validators import validate_profile_photo, validate_resume
+
+
+def profile_photo_upload_path(instance, filename):
+    extension = Path(filename).suffix.lower()
+    return f"student_photos/{uuid.uuid4().hex}{extension}"
+
+
+def resume_upload_path(instance, filename):
+    extension = Path(filename).suffix.lower()
+    return f"student_resumes/{uuid.uuid4().hex}{extension}"
 
 
 class StudentProfile(models.Model):
@@ -74,6 +89,21 @@ class StudentProfile(models.Model):
     )
 
     phone = models.CharField(max_length=15, blank=True)
+
+    profile_photo = models.ImageField(
+        upload_to=profile_photo_upload_path,
+        validators=[validate_profile_photo],
+        blank=True,
+        null=True
+    )
+
+    resume = models.FileField(
+        upload_to=resume_upload_path,
+        storage=private_resume_storage,
+        validators=[validate_resume],
+        blank=True,
+        null=True
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -5,7 +5,6 @@
 
 <div class="container-fluid px-lg-4 py-4">
 
-    <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
         <div>
             <h2 class="fw-bold mb-1">Applicant Profile</h2>
@@ -25,21 +24,37 @@
         <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
 
-                <div>
-                    <h3 class="fw-bold mb-1">
-                        {{ student.user.get_full_name|default:student.user.email }}
-                    </h3>
+                <div class="d-flex align-items-center gap-3">
 
-                    <p class="text-muted mb-2">
-                        {{ student.user.email }}
-                    </p>
+                    {% if student.profile_photo %}
+                        <img src="{{ student.profile_photo.url }}"
+                             alt="Applicant profile photo"
+                             class="rounded-circle border"
+                             style="width: 90px; height: 90px; object-fit: cover;">
+                    {% else %}
+                        <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold"
+                             style="width: 90px; height: 90px; font-size: 28px;">
+                            {{ student.user.first_name|default:student.user.email|first|upper }}
+                        </div>
+                    {% endif %}
 
-                    <span class="text-muted small">
-                        Enrollment:
-                        <strong class="text-dark">
-                            {{ student.enrollment_number|default:"Not provided" }}
-                        </strong>
-                    </span>
+                    <div>
+                        <h3 class="fw-bold mb-1">
+                            {{ student.user.get_full_name|default:student.user.email }}
+                        </h3>
+
+                        <p class="text-muted mb-2">
+                            {{ student.user.email }}
+                        </p>
+
+                        <span class="text-muted small">
+                            Enrollment:
+                            <strong class="text-dark">
+                                {{ student.enrollment_number|default:"Not provided" }}
+                            </strong>
+                        </span>
+                    </div>
+
                 </div>
 
                 <div>
@@ -203,6 +218,48 @@
             </div>
         </div>
 
+    </div>
+
+    <!-- Applicant Documents -->
+    <div class="card border-0 shadow-sm my-4">
+        <div class="card-body p-4">
+
+            <h5 class="fw-bold mb-3">Applicant Documents</h5>
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <div>
+                    <div class="fw-semibold">Resume</div>
+
+                    {% if student.resume %}
+                        <p class="text-muted small mb-0">
+                            {{ student.resume.name|cut:"student_resumes/" }}
+                        </p>
+                        <span class="badge bg-success mt-2">
+                            Resume uploaded
+                        </span>
+                    {% else %}
+                        <p class="text-muted small mb-0">
+                            This applicant has not uploaded a resume.
+                        </p>
+                    {% endif %}
+                </div>
+
+                {% if student.resume %}
+                    <a href="{% url 'admin_download_applicant_resume' application.id %}"
+                       class="btn btn-primary">
+                        <i class="bi bi-download me-1"></i>
+                        Download Resume
+                    </a>
+                {% else %}
+                    <button class="btn btn-outline-secondary" disabled>
+                        Resume unavailable
+                    </button>
+                {% endif %}
+
+            </div>
+
+        </div>
     </div>
 
     <!-- Application Information -->

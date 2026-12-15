@@ -1,3 +1,4 @@
+
 import re
 
 from django import forms
@@ -17,6 +18,8 @@ class StudentProfileForm(forms.ModelForm):
             "tenth_percentage",
             "twelfth_percentage",
             "phone",
+            "profile_photo",
+            "resume",
         ]
 
         widgets = {
@@ -40,6 +43,18 @@ class StudentProfileForm(forms.ModelForm):
             ),
             "phone": forms.TextInput(
                 attrs={"class": "form-control"}
+            ),
+            "profile_photo": forms.FileInput(
+                attrs={
+                    "class": "form-control",
+                    "accept": "image/jpeg,image/png,image/webp"
+                }
+            ),
+            "resume": forms.FileInput(
+                attrs={
+                    "class": "form-control",
+                    "accept": "application/pdf"
+                }
             ),
         }
 

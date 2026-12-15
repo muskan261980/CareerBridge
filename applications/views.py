@@ -21,7 +21,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from .forms import ApplicationStatusForm
 from .models import Application, ApplicationStatusHistory, Notification
 from .services import update_application_status as record_status_change
-
+from pathlib import Path
+from django.http import FileResponse, Http404
 
 def is_student(user):
     return user.is_authenticated and user.role == "STUDENT"
@@ -272,6 +273,35 @@ def admin_applicant_detail(request, application_id):
         },
     )
 
+@login_required
+@role_required(is_placement_admin)
+def admin_download_applicant_resume(request, application_id):
+    application = get_object_or_404(
+        Application.objects.select_related("student__user"),
+        pk=application_id,
+    )
+
+    resume = application.student.resume
+
+    if not resume:
+        raise Http404("Resume not found.")
+
+    try:
+        resume_file = resume.storage.open(resume.name, "rb")
+    except FileNotFoundError:
+        raise Http404("Resume file not found.")
+
+    filename = Path(resume.name).name
+
+    response = FileResponse(
+        resume_file,
+        as_attachment=True,
+        filename=filename,
+        content_type="application/pdf",
+    )
+    response["X-Content-Type-Options"] = "nosniff"
+
+    return response
 
 def safe_csv_value(value):
     value = str(value if value is not None else "")
