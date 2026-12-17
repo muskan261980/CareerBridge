@@ -1,4 +1,3 @@
-
 {% extends "accounts/base.html" %}
 
 {% block content %}
@@ -24,7 +23,7 @@
             <div class="mb-3">
                 <h5 class="fw-semibold mb-1">Search and Filters</h5>
                 <p class="text-muted small mb-0">
-                    Find applicants using student, company, job or application details.
+                    Find applicants using student, company, job, application or eligibility details.
                 </p>
             </div>
 
@@ -33,12 +32,9 @@
 
                     <div class="col-lg-4 col-md-6">
                         <label class="form-label fw-semibold">Search Applicants</label>
-                        <input
-                            type="text"
-                            name="q"
-                            class="form-control"
-                            value="{{ selected_search }}"
-                            placeholder="Name, email, enrollment, company or job">
+                        <input type="text" name="q" class="form-control"
+                               value="{{ selected_search }}"
+                               placeholder="Name, email, enrollment, company or job">
                     </div>
 
                     <div class="col-lg-2 col-md-6">
@@ -47,9 +43,7 @@
                             <option value="">All Companies</option>
                             {% for company in companies %}
                                 <option value="{{ company.id }}"
-                                    {% if selected_company == company.id|stringformat:"s" %}
-                                        selected
-                                    {% endif %}>
+                                    {% if selected_company == company.id|stringformat:"s" %}selected{% endif %}>
                                     {{ company.name }}
                                 </option>
                             {% endfor %}
@@ -62,9 +56,7 @@
                             <option value="">All Jobs</option>
                             {% for job in jobs %}
                                 <option value="{{ job.id }}"
-                                    {% if selected_job == job.id|stringformat:"s" %}
-                                        selected
-                                    {% endif %}>
+                                    {% if selected_job == job.id|stringformat:"s" %}selected{% endif %}>
                                     {{ job.title }} - {{ job.company.name }}
                                 </option>
                             {% endfor %}
@@ -77,9 +69,7 @@
                             <option value="">All Statuses</option>
                             {% for value, label in status_choices %}
                                 <option value="{{ value }}"
-                                    {% if selected_status == value %}
-                                        selected
-                                    {% endif %}>
+                                    {% if selected_status == value %}selected{% endif %}>
                                     {{ label }}
                                 </option>
                             {% endfor %}
@@ -92,12 +82,32 @@
                             <option value="">All Branches</option>
                             {% for value, label in branch_choices %}
                                 <option value="{{ value }}"
-                                    {% if selected_branch == value %}
-                                        selected
-                                    {% endif %}>
+                                    {% if selected_branch == value %}selected{% endif %}>
                                     {{ label }}
                                 </option>
                             {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label fw-semibold">Eligibility</label>
+                        <select name="eligibility" class="form-select">
+                            <option value="">All Eligibility Results</option>
+
+                            <option value="ELIGIBLE"
+                                {% if selected_eligibility == "ELIGIBLE" %}selected{% endif %}>
+                                Eligible
+                            </option>
+
+                            <option value="NOT_ELIGIBLE"
+                                {% if selected_eligibility == "NOT_ELIGIBLE" %}selected{% endif %}>
+                                Not Eligible
+                            </option>
+
+                            <option value="INCOMPLETE_PROFILE"
+                                {% if selected_eligibility == "INCOMPLETE_PROFILE" %}selected{% endif %}>
+                                Incomplete Profile
+                            </option>
                         </select>
                     </div>
 
@@ -123,6 +133,7 @@
                 <input type="hidden" name="job" value="{{ selected_job }}">
                 <input type="hidden" name="status" value="{{ selected_status }}">
                 <input type="hidden" name="branch" value="{{ selected_branch }}">
+                <input type="hidden" name="eligibility" value="{{ selected_eligibility }}">
 
                 <button type="submit" class="btn btn-outline-success">
                     Export Filtered Applicants CSV
@@ -262,7 +273,7 @@
                             <li class="page-item">
                                 <a
                                     class="page-link"
-                                    href="?q={{ selected_search|urlencode }}&company={{ selected_company }}&job={{ selected_job }}&status={{ selected_status }}&branch={{ selected_branch }}&page={{ page_obj.previous_page_number }}">
+                                    href="?q={{ selected_search|urlencode }}&company={{ selected_company|urlencode }}&job={{ selected_job|urlencode }}&status={{ selected_status|urlencode }}&branch={{ selected_branch|urlencode }}&eligibility={{ selected_eligibility|urlencode }}&page={{ page_obj.previous_page_number }}">
                                     Previous
                                 </a>
                             </li>
@@ -278,7 +289,7 @@
                             <li class="page-item">
                                 <a
                                     class="page-link"
-                                    href="?q={{ selected_search|urlencode }}&company={{ selected_company }}&job={{ selected_job }}&status={{ selected_status }}&branch={{ selected_branch }}&page={{ page_obj.next_page_number }}">
+                                    href="?q={{ selected_search|urlencode }}&company={{ selected_company|urlencode }}&job={{ selected_job|urlencode }}&status={{ selected_status|urlencode }}&branch={{ selected_branch|urlencode }}&eligibility={{ selected_eligibility|urlencode }}&page={{ page_obj.next_page_number }}">
                                     Next
                                 </a>
                             </li>

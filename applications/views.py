@@ -1,14 +1,16 @@
 
 import csv
 from functools import wraps
+from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import FileResponse, Http404, HttpResponse
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -17,12 +19,10 @@ from companies.models import Company
 from jobs.models import Job
 from jobs.services.eligibility import evaluate_eligibility
 from students.models import StudentProfile
-from django.core.exceptions import PermissionDenied, ValidationError
+
 from .forms import ApplicationStatusForm
 from .models import Application, ApplicationStatusHistory, Notification
 from .services import update_application_status as record_status_change
-from pathlib import Path
-from django.http import FileResponse, Http404
 
 def is_student(user):
     return user.is_authenticated and user.role == "STUDENT"
@@ -48,11 +48,16 @@ def role_required(test_func):
     return decorator
 
 
+
 def get_filtered_applications(request):
     applications = (
         Application.objects
         .select_related("student__user", "job__company")
-        .prefetch_related("student__student_skills__skill")
+        .prefetch_related(
+            "student__student_skills__skill",
+            "job__eligible_branches",
+            "job__required_skills__skill",
+        )
         .order_by("-applied_at")
     )
 
@@ -69,21 +74,16 @@ def get_filtered_applications(request):
         )
 
     company_id = request.GET.get("company", "").strip()
-
     if company_id.isdecimal() and int(company_id) > 0:
         applications = applications.filter(
             job__company_id=int(company_id)
         )
 
     job_id = request.GET.get("job", "").strip()
-
     if job_id.isdecimal() and int(job_id) > 0:
-        applications = applications.filter(
-            job_id=int(job_id)
-        )
+        applications = applications.filter(job_id=int(job_id))
 
     status = request.GET.get("status", "").strip()
-
     if status in Application.Status.values:
         applications = applications.filter(status=status)
 
@@ -91,12 +91,31 @@ def get_filtered_applications(request):
     valid_branches = dict(StudentProfile.BRANCH_CHOICES)
 
     if branch in valid_branches:
-        applications = applications.filter(
-            student__branch=branch
-        )
+        applications = applications.filter(student__branch=branch)
+
+    eligibility_status = request.GET.get("eligibility", "").strip()
+
+    valid_eligibility_statuses = {
+        "ELIGIBLE",
+        "NOT_ELIGIBLE",
+        "INCOMPLETE_PROFILE",
+    }
+
+    if eligibility_status in valid_eligibility_statuses:
+        filtered_applications = []
+
+        for application in applications.iterator(chunk_size=200):
+            result = evaluate_eligibility(
+                application.student,
+                application.job,
+            )
+
+            if result["status"] == eligibility_status:
+                filtered_applications.append(application)
+
+        return filtered_applications
 
     return applications
-
 
 def get_admin_filter_context(request):
     return {
@@ -109,6 +128,7 @@ def get_admin_filter_context(request):
         "selected_job": request.GET.get("job", ""),
         "selected_status": request.GET.get("status", ""),
         "selected_branch": request.GET.get("branch", ""),
+        "selected_eligibility": request.GET.get("eligibility", ""),
     }
 
 
@@ -249,19 +269,23 @@ def admin_application_list(request):
 def admin_applicant_detail(request, application_id):
     application = get_object_or_404(
         Application.objects
-        .select_related(
-            "student__user",
-            "job__company",
-        )
+        .select_related("student__user", "job__company")
         .prefetch_related(
             "student__student_skills__skill",
             "status_history__changed_by",
+            "job__eligible_branches",
+            "job__required_skills__skill",
         ),
         pk=application_id,
     )
 
     student = application.student
     student_skills = student.student_skills.all()
+
+    eligibility = evaluate_eligibility(
+        student,
+        application.job,
+    )
 
     return render(
         request,
@@ -270,6 +294,7 @@ def admin_applicant_detail(request, application_id):
             "application": application,
             "student": student,
             "student_skills": student_skills,
+            "eligibility": eligibility,
         },
     )
 
