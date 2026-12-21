@@ -5,101 +5,269 @@
 
 {% block content %}
 
+<style>
+    .dashboard-stat-link {
+        display: block;
+        height: 100%;
+        color: inherit;
+        text-decoration: none;
+        border-radius: 0.85rem;
+    }
+
+    .dashboard-stat-link .card {
+        height: 100%;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .dashboard-stat-link:hover .card {
+        transform: translateY(-3px);
+        box-shadow: 0 0.5rem 1.25rem rgba(20, 33, 61, 0.10);
+    }
+
+    .dashboard-stat-link:focus-visible {
+        outline: 3px solid rgba(37, 99, 235, 0.4);
+        outline-offset: 3px;
+    }
+
+    .dashboard-stat-link .stat-action {
+        opacity: 0;
+        transition: opacity 0.18s ease;
+    }
+
+    .dashboard-stat-link:hover .stat-action,
+    .dashboard-stat-link:focus-visible .stat-action {
+        opacity: 1;
+    }
+</style>
+
 <section class="mb-4">
     <p class="text-primary fw-semibold mb-2">STUDENT PORTAL</p>
-    <h2 class="fw-bold mb-2" style="color: #14213d;">
-        Welcome back, {{ request.user.first_name|default:request.user.email }}!
-    </h2>
-    <p class="text-secondary mb-0">
-        Manage your profile, explore placement opportunities, and track your applications.
-    </p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h2 class="fw-bold mb-2" style="color: #14213d;">
+                Welcome back, {{ request.user.first_name|default:request.user.email }}!
+            </h2>
+            <p class="text-secondary mb-0">
+                Here's an overview of your placement journey.
+            </p>
+        </div>
+        <a href="{% url 'student_job_list' %}" class="btn btn-primary px-4">
+            <i class="bi bi-search me-2"></i>Explore Jobs
+        </a>
+    </div>
 </section>
 
-<div class="row g-4">
+<div class="row g-3 mb-4">
 
-    <div class="col-lg-8">
-        <div class="card h-100">
-            <div class="card-body p-4 p-lg-5">
-                <div class="d-flex align-items-center gap-3 mb-4">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center"
-                         style="width: 52px; height: 52px; background: #eaf1ff; color: #2563eb;">
-                        <i class="bi bi-briefcase-fill fs-4"></i>
+    <!-- Applications Card -->
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'my_applications' %}"
+           class="dashboard-stat-link">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-secondary small">Applications</span>
+                        <i class="bi bi-file-earmark-text text-primary fs-4"></i>
                     </div>
-                    <div>
-                        <h4 class="fw-bold mb-1" style="color: #14213d;">
-                            Find your next opportunity
-                        </h4>
-                        <p class="text-secondary mb-0">
-                            Discover placement opportunities that match your skills.
-                        </p>
+                    <h3 class="fw-bold mb-0">{{ total_applications }}</h3>
+                    <small class="text-secondary">Jobs applied for</small>
+                    <div class="stat-action text-primary small fw-semibold mt-2">
+                        View applications <i class="bi bi-arrow-right"></i>
                     </div>
                 </div>
-
-                <a href="{% url 'student_job_list' %}" class="btn btn-primary px-4 py-2">
-                    Explore Placement Opportunities
-                    <i class="bi bi-arrow-right ms-2"></i>
-                </a>
             </div>
-        </div>
+        </a>
     </div>
+
+    <!-- Selected Card -->
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'my_applications' %}?status=SELECTED"
+           class="dashboard-stat-link">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-secondary small">Selected</span>
+                        <i class="bi bi-check-circle text-success fs-4"></i>
+                    </div>
+                    <h3 class="fw-bold mb-0">{{ selected_applications }}</h3>
+                    <small class="text-secondary">Selected applications</small>
+                    <div class="stat-action text-success small fw-semibold mt-2">
+                        View selected applications <i class="bi bi-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Eligible Jobs Card -->
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'student_job_list' %}"
+           class="dashboard-stat-link">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-secondary small">Eligible Jobs</span>
+                        <i class="bi bi-briefcase text-primary fs-4"></i>
+                    </div>
+                    <h3 class="fw-bold mb-0">{{ eligible_jobs_count }}</h3>
+                    <small class="text-secondary">Currently available</small>
+                    <div class="stat-action text-primary small fw-semibold mt-2">
+                        Explore eligible jobs <i class="bi bi-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Notifications Card -->
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'student_notifications' %}"
+           class="dashboard-stat-link">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-secondary small">Notifications</span>
+                        <i class="bi bi-bell text-primary fs-4"></i>
+                    </div>
+                    <h3 class="fw-bold mb-0">{{ unread_notifications }}</h3>
+                    <small class="text-secondary">Unread notifications</small>
+                    <div class="stat-action text-primary small fw-semibold mt-2">
+                        View notifications <i class="bi bi-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+</div>
+
+<div class="row g-4 mb-4">
 
     <div class="col-lg-4">
         <div class="card h-100">
             <div class="card-body p-4">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <i class="bi bi-person-vcard fs-3 text-primary"></i>
-                    <h5 class="fw-bold mb-0" style="color: #14213d;">
-                        Your Profile
-                    </h5>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Profile Completion</h5>
+                    <i class="bi bi-person-check text-primary fs-4"></i>
                 </div>
-                <p class="text-secondary">
+
+                <h2 class="fw-bold text-primary mb-2">
+                    {{ profile_completion }}%
+                </h2>
+
+                <div class="progress mb-3" style="height: 9px;">
+                    <div class="progress-bar"
+                         role="progressbar"
+                         style="--progress-width: {{ profile_completion }}%; width: var(--progress-width);"
+                         aria-valuenow="{{ profile_completion }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                    </div>
+                </div>
+
+                <p class="text-secondary small">
                     Keep your academic details and skills updated to improve your placement readiness.
                 </p>
-                <a href="{% url 'student_profile' %}" class="btn btn-outline-primary w-100">
-                    View My Profile
+
+                <a href="{% url 'student_profile' %}"
+                   class="btn btn-outline-primary w-100">
+                    Update Profile
                 </a>
             </div>
         </div>
     </div>
 
-    <div class="col-md-6">
+    <div class="col-lg-8">
         <div class="card h-100">
             <div class="card-body p-4">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <i class="bi bi-file-earmark-text fs-3 text-primary"></i>
-                    <h5 class="fw-bold mb-0" style="color: #14213d;">
-                        My Applications
-                    </h5>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Recent Applications</h5>
+                    <a href="{% url 'my_applications' %}"
+                       class="small text-decoration-none">
+                        View all
+                    </a>
                 </div>
-                <p class="text-secondary">
-                    Review the jobs you've applied for and check their application status.
-                </p>
-                <a href="{% url 'my_applications' %}" class="btn btn-outline-primary">
-                    Track Applications
-                    <i class="bi bi-arrow-right ms-1"></i>
-                </a>
+
+                {% for application in recent_applications %}
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 border-bottom">
+                        <div>
+                            <h6 class="fw-semibold mb-1">
+                                {{ application.job.title }}
+                            </h6>
+                            <small class="text-secondary">
+                                {{ application.job.company.name }}
+                            </small>
+                        </div>
+
+                        {% if application.status == "SELECTED" %}
+                            <span class="badge bg-success">Selected</span>
+                        {% elif application.status == "REJECTED" %}
+                            <span class="badge bg-danger">Rejected</span>
+                        {% elif application.status == "SHORTLISTED" %}
+                            <span class="badge bg-info text-dark">Shortlisted</span>
+                        {% elif application.status == "UNDER_REVIEW" %}
+                            <span class="badge bg-warning text-dark">Under Review</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Applied</span>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-inbox text-secondary fs-1"></i>
+                        <p class="text-secondary mt-2 mb-3">
+                            You haven't applied for any jobs yet.
+                        </p>
+                        <a href="{% url 'student_job_list' %}"
+                           class="btn btn-primary btn-sm">
+                            Explore Jobs
+                        </a>
+                    </div>
+                {% endfor %}
             </div>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card h-100">
+</div>
+
+<div class="row g-3">
+
+    <div class="col-md-4">
+        <a href="{% url 'student_job_list' %}"
+           class="card h-100 text-decoration-none">
             <div class="card-body p-4">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <i class="bi bi-bell fs-3 text-primary"></i>
-                    <h5 class="fw-bold mb-0" style="color: #14213d;">
-                        Notifications
-                    </h5>
-                </div>
-                <p class="text-secondary">
-                    Stay informed about application updates and placement-related notifications.
+                <i class="bi bi-search text-primary fs-3"></i>
+                <h5 class="fw-bold mt-3">Explore Jobs</h5>
+                <p class="text-secondary mb-0">
+                    Discover available placement opportunities.
                 </p>
-                <a href="{% url 'student_notifications' %}" class="btn btn-outline-primary">
-                    View Notifications
-                    <i class="bi bi-arrow-right ms-1"></i>
-                </a>
             </div>
-        </div>
+        </a>
+    </div>
+
+    <div class="col-md-4">
+        <a href="{% url 'my_applications' %}"
+           class="card h-100 text-decoration-none">
+            <div class="card-body p-4">
+                <i class="bi bi-file-earmark-check text-primary fs-3"></i>
+                <h5 class="fw-bold mt-3">My Applications</h5>
+                <p class="text-secondary mb-0">
+                    Track your application progress.
+                </p>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-md-4">
+        <a href="{% url 'student_notifications' %}"
+           class="card h-100 text-decoration-none">
+            <div class="card-body p-4">
+                <i class="bi bi-bell text-primary fs-3"></i>
+                <h5 class="fw-bold mt-3">Notifications</h5>
+                <p class="text-secondary mb-0">
+                    Check your latest placement updates.
+                </p>
+            </div>
+        </a>
     </div>
 
 </div>

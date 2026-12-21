@@ -17,3 +17,9 @@ htmlcov/
 
 .idea/
 .vscode/
+
+# Private student resumes
+private_media/
+
+# Project backup
+CareerBridge_Source.zip

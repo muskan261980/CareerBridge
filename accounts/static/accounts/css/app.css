@@ -216,3 +216,85 @@ a {
         padding-top: 24px;
     }
 }
+
+
+/* CareerBridge UI refinements */
+
+/* Consistent page headings */
+.cb-main h1,
+.cb-main h2,
+.cb-main h3,
+.cb-main h4,
+.cb-main h5,
+.cb-main h6 {
+    letter-spacing: -0.3px;
+}
+
+/* Better card content spacing */
+.card-body {
+    min-width: 0;
+}
+
+.card h5 {
+    color: var(--cb-navy);
+}
+
+/* More consistent table layout */
+.table {
+    --bs-table-bg: transparent;
+    vertical-align: middle;
+}
+
+.table thead th {
+    background: #f8faff;
+    white-space: nowrap;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--cb-border);
+}
+
+.table tbody td {
+    padding: 13px 14px;
+    border-color: #edf0f5;
+}
+
+/* Form labels */
+.form-label {
+    color: #475569;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+/* Clear keyboard focus */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.25);
+    outline-offset: 2px;
+}
+
+/* Responsive refinements */
+@media (max-width: 767px) {
+    .cb-main {
+        padding-top: 22px;
+        padding-bottom: 30px;
+    }
+
+    .cb-main h2 {
+        font-size: 1.45rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    .table-responsive {
+        border-radius: 10px;
+    }
+
+    .cb-footer .container {
+        justify-content: center;
+        text-align: center;
+    }
+}
