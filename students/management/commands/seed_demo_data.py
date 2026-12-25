@@ -1,5 +1,8 @@
+import csv
+import secrets
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
 
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
@@ -22,7 +25,7 @@ from applications.models import (
 
 User = get_user_model()
 
-DEMO_PASSWORD = "DemoStudent@123"
+BASE_DIR = Path(__file__).resolve().parents[3]
 
 STUDENTS = [
     ("Aarav", "Sharma", "CSE", "8.70", "91", "88"),
@@ -41,36 +44,36 @@ COMPANIES = [
     {
         "name": "TechNova Solutions",
         "location": "Bengaluru",
-        "website": "https://example.com",
-        "description": "Software engineering and technology services company.",
+        "website": "",
+        "description": "Demo company showcasing software engineering and technology services.",
         "hr_email": "careers@technova.example.com",
     },
     {
         "name": "CloudSphere Technologies",
         "location": "Hyderabad",
-        "website": "https://example.com",
-        "description": "Cloud computing and enterprise software company.",
+        "website": "",
+        "description": "Demo company showcasing cloud computing and enterprise software.",
         "hr_email": "careers@cloudsphere.example.com",
     },
     {
         "name": "DataBridge Analytics",
         "location": "Pune",
-        "website": "https://example.com",
-        "description": "Data analytics and artificial intelligence company.",
+        "website": "",
+        "description": "Demo company showcasing data analytics and artificial intelligence.",
         "hr_email": "careers@databridge.example.com",
     },
     {
         "name": "NextGen Systems",
         "location": "Gurugram",
-        "website": "https://example.com",
-        "description": "Product development and IT consulting company.",
+        "website": "",
+        "description": "Demo company showcasing product development and IT consulting.",
         "hr_email": "careers@nextgen.example.com",
     },
     {
         "name": "PixelCraft Digital",
         "location": "Bhopal",
-        "website": "https://example.com",
-        "description": "Digital products and web development company.",
+        "website": "",
+        "description": "Demo company showcasing digital products and web development.",
         "hr_email": "careers@pixelcraft.example.com",
     },
 ]
@@ -196,16 +199,37 @@ JOBS = [
     },
 ]
 
+STUDENT_SKILLS = [
+    ["Python", "Django", "SQL", "Git", "Data Structures"],
+    ["Python", "Machine Learning", "SQL", "Git"],
+    ["Java", "SQL", "Git", "Data Structures"],
+    ["Python", "JavaScript", "React", "Git"],
+    ["C++", "Data Structures", "Git"],
+    ["Python", "Machine Learning", "Django", "SQL"],
+    ["C++", "Java", "Git"],
+    ["Python", "Django", "PostgreSQL", "SQL"],
+    ["JavaScript", "React", "Git"],
+    ["Python", "Java", "SQL", "Data Structures"],
+]
+
 
 class Command(BaseCommand):
-    help = (
-        "Create sample students, companies, jobs, skills, "
-        "applications and notifications."
-    )
+    help = "Create portfolio demo students, companies, jobs and applications."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--credentials-file",
+            default="demo_student_credentials.csv",
+            help="Local CSV file for newly created demo student credentials.",
+        )
 
     @transaction.atomic
     def handle(self, *args, **options):
         today = timezone.localdate()
+
+        credentials_path = Path(options["credentials_file"])
+        if not credentials_path.is_absolute():
+            credentials_path = BASE_DIR / credentials_path
 
         created = {
             "students": 0,
@@ -214,7 +238,9 @@ class Command(BaseCommand):
             "applications": 0,
         }
 
-        # 1. Create skills.
+        new_credentials = []
+
+        # 1. Skills
         skill_objects = {}
 
         for name, category in SKILLS:
@@ -224,7 +250,7 @@ class Command(BaseCommand):
             )
             skill_objects[name] = skill
 
-        # 2. Create companies.
+        # 2. Companies
         company_objects = {}
 
         for data in COMPANIES:
@@ -244,37 +270,56 @@ class Command(BaseCommand):
             if was_created:
                 created["companies"] += 1
 
-        # 3. Find an existing placement administrator.
-        admin = User.objects.filter(
-            role="ADMIN",
-            is_active=True,
-        ).first()
+        # 3. Placement administrator
+        admin = (
+            User.objects.filter(
+                role="ADMIN",
+                is_active=True,
+            )
+            .order_by("date_joined")
+            .first()
+        )
 
-        # 4. Create students and their profiles.
+        if not admin:
+            raise ValueError(
+                "No active placement administrator found. "
+                "Create an ADMIN account before running this command."
+            )
+
+        # 4. Students and profiles
         student_profiles = []
 
         for index, data in enumerate(STUDENTS, start=1):
             first_name, last_name, branch, cgpa, tenth, twelfth = data
-
             email = f"demo.student{index}@example.com"
 
-            user, user_created = User.objects.get_or_create(
-                email=email,
-                defaults={
-                    "first_name": first_name,
-                    "last_name": last_name,
-                    "role": "STUDENT",
-                    "is_active": True,
-                },
-            )
+            user = User.objects.filter(email=email).first()
 
-            if user_created:
-                user.set_password(DEMO_PASSWORD)
-                user.save(update_fields=["password"])
+            if user and user.role != "STUDENT":
+                raise ValueError(f"{email} exists but is not a STUDENT account.")
+
+            if user is None:
+                password = secrets.token_urlsafe(18)
+
+                user = User.objects.create_user(
+                    email=email,
+                    password=password,
+                    first_name=first_name,
+                    last_name=last_name,
+                    role="STUDENT",
+                    is_active=True,
+                )
+
+                new_credentials.append(
+                    {
+                        "name": f"{first_name} {last_name}",
+                        "email": email,
+                        "password": password,
+                    }
+                )
+
                 created["students"] += 1
 
-            # The existing student signal normally creates this profile.
-            # get_or_create also safely handles an existing profile.
             profile, _ = StudentProfile.objects.get_or_create(
                 user=user,
             )
@@ -292,24 +337,8 @@ class Command(BaseCommand):
 
             student_profiles.append(profile)
 
-        # 5. Assign skills to students.
-        student_skill_names = [
-            ["Python", "Django", "SQL", "Git", "Data Structures"],
-            ["Python", "Machine Learning", "SQL", "Git"],
-            ["Java", "SQL", "Git", "Data Structures"],
-            ["Python", "JavaScript", "React", "Git"],
-            ["C++", "Data Structures", "Git"],
-            ["Python", "Machine Learning", "Django", "SQL"],
-            ["C++", "Java", "Git"],
-            ["Python", "Django", "PostgreSQL", "SQL"],
-            ["JavaScript", "React", "Git"],
-            ["Python", "Java", "SQL", "Data Structures"],
-        ]
-
-        for profile, names in zip(
-            student_profiles,
-            student_skill_names,
-        ):
+        # 5. Student skills
+        for profile, names in zip(student_profiles, STUDENT_SKILLS):
             for skill_name in names:
                 StudentSkill.objects.get_or_create(
                     student=profile,
@@ -317,7 +346,7 @@ class Command(BaseCommand):
                     defaults={"proficiency": "INTERMEDIATE"},
                 )
 
-        # 6. Create jobs and their eligibility criteria.
+        # 6. Jobs and eligibility
         job_objects = []
 
         for data in JOBS:
@@ -340,7 +369,7 @@ class Command(BaseCommand):
             if was_created:
                 created["jobs"] += 1
 
-            criteria, _ = EligibilityCriteria.objects.get_or_create(
+            EligibilityCriteria.objects.get_or_create(
                 job=job,
                 defaults={
                     "min_cgpa": Decimal(data["cgpa"]),
@@ -355,16 +384,16 @@ class Command(BaseCommand):
                     branch=branch,
                 )
 
-            for index, skill_name in enumerate(data["skills"]):
+            for skill_index, skill_name in enumerate(data["skills"]):
                 JobRequiredSkill.objects.get_or_create(
                     job=job,
                     skill=skill_objects[skill_name],
-                    defaults={"is_mandatory": index == 0},
+                    defaults={"is_mandatory": skill_index == 0},
                 )
 
             job_objects.append(job)
 
-        # 7. Create applications, status history and notifications.
+        # 7. Applications, history and notifications
         statuses = [
             Application.Status.APPLIED,
             Application.Status.UNDER_REVIEW,
@@ -374,7 +403,6 @@ class Command(BaseCommand):
         ]
 
         for student_index, profile in enumerate(student_profiles):
-            # Each student applies to three jobs.
             for offset in range(3):
                 job_index = (student_index + offset) % len(job_objects)
                 job = job_objects[job_index]
@@ -423,23 +451,53 @@ class Command(BaseCommand):
                     },
                 )
 
+        # 8. Save newly generated credentials locally.
+        if new_credentials:
+            credentials_path.parent.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+
+            file_exists = (
+                credentials_path.exists() and credentials_path.stat().st_size > 0
+            )
+
+            with credentials_path.open(
+                "a",
+                newline="",
+                encoding="utf-8",
+            ) as csv_file:
+                writer = csv.DictWriter(
+                    csv_file,
+                    fieldnames=["name", "email", "password"],
+                )
+
+                if not file_exists:
+                    writer.writeheader()
+
+                writer.writerows(new_credentials)
+
         self.stdout.write("")
         self.stdout.write(self.style.SUCCESS("Demo data generation completed."))
-        self.stdout.write("----------------------------------------")
 
         for label, count in created.items():
             self.stdout.write(f"{label.title()} created: {count}")
 
-        self.stdout.write("----------------------------------------")
-        self.stdout.write(f"Demo student accounts: {len(STUDENTS)}")
+        self.stdout.write(f"Demo students configured: {len(STUDENTS)}")
         self.stdout.write(f"Demo companies configured: {len(COMPANIES)}")
         self.stdout.write(f"Demo jobs configured: {len(JOBS)}")
-        self.stdout.write(
-            "Demo student password for newly created accounts: " f"{DEMO_PASSWORD}"
-        )
-        self.stdout.write(
-            self.style.WARNING(
-                "Use these demo credentials only in development. "
-                "Change or remove demo accounts before production."
+        self.stdout.write(f"Total demo applications configured: {len(STUDENTS) * 3}")
+
+        if new_credentials:
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"New student credentials saved to: {credentials_path}"
+                )
             )
-        )
+        else:
+            self.stdout.write(
+                self.style.WARNING(
+                    "No new accounts were created. Existing passwords "
+                    "were preserved, so no credentials were exported."
+                )
+            )

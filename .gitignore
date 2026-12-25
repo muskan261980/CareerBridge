@@ -23,3 +23,9 @@ private_media/
 
 # Project backup
 CareerBridge_Source.zip
+
+# Demo student credentials - never commit
+demo_student_credentials.csv
+
+# Local backup of demo generator
+students/management/commands/seed_demo_data_backup.py
